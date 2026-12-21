@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function Account({ user, onUser }) {
+export default function Account({ user, onUser, onSkip }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -38,6 +38,7 @@ export default function Account({ user, onUser }) {
           <button type="button" className="ghost" disabled={busy} onClick={() => send("signup")}>Create account</button>
         </div>
         {error && <p role="alert" className="err">{error}</p>}
+        {onSkip && <div className="row"><button type="button" className="ghost" onClick={onSkip}>Continue without account</button></div>}
       </form>
     </section>
   );
