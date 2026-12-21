@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Dashboard from "./Dashboard.jsx";
+import Account from "./Account.jsx";
 
 const EXAMPLE = "Build a modern website with login and payment. Finish ASAP.";
 const STATUSES = ["Confirmed", "Unclear", "Missing"];
@@ -37,13 +38,22 @@ export default function App() {
   const [fbMsg, setFbMsg] = useState("");
   const [history, setHistory] = useState([]);
   const [page, setPage] = useState("Review");
+  const [saved, setSaved] = useState(null);
   const [tab, setTab] = useState("Requirements");
   const [quote, setQuote] = useState("");
   const [reply, setReply] = useState("");
   const [before, setBefore] = useState(null);
 
-  const loadHistory = () => fetch("/api/history").then((r) => r.json()).then(setHistory).catch(() => {});
-  useEffect(() => { loadHistory(); }, []);
+  const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } });
+  const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
+  const authHeader = user ? { authorization: `Bearer ${user.token}` } : {};
+  const loadHistory = () => user && fetch("/api/history", { headers: authHeader }).then((r) => { if (r.status === 401) signIn(null); return r.ok ? r.json() : []; }).then(setHistory).catch(() => {});
+  useEffect(() => { loadHistory(); }, [user]);
+
+  function openSaved(h) {
+    setMessage(h.original_message || ""); setBrief(h.brief || ""); setPage("Review");
+    setResult(null); setBefore(null); setSaved(h);
+  }
 
   async function analyze(text, previous = null) {
     if (text.length > 8000) return setError("Message and replies together must be under 8000 characters.");
@@ -64,7 +74,7 @@ export default function App() {
 
   async function sendFeedback(e) {
     e.preventDefault(); setFbMsg("");
-    const r = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fb, original_message: result?.message }) });
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json", ...authHeader }, body: JSON.stringify({ ...fb, original_message: result?.message, brief }) });
     const d = await r.json();
     if (r.ok) { setFbMsg("Saved to project history."); setFb({ title: "", outcome: "Success", lessons: "" }); loadHistory(); }
     else setFbMsg(d.error);
@@ -87,10 +97,18 @@ export default function App() {
       </header>
 
       <nav className="row" aria-label="Pages">
-        {["Review", "Dashboard"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" ? ` (${history.length})` : ""}</button>)}
+        {["Review", "Dashboard", "Account"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" && user ? ` (${history.length})` : ""}{n === "Account" && !user ? " / Log in" : ""}</button>)}
       </nav>
 
-      {page === "Review" ? <div className="work">
+      {saved && page === "Review" && !result && (
+        <section>
+          <h2>Saved: {saved.title}</h2>
+          <textarea aria-label="Saved brief" rows={14} value={brief} onChange={(e) => setBrief(e.target.value)} />
+          <div className="row"><button onClick={() => navigator.clipboard.writeText(brief)}>Copy brief</button><button className="ghost" onClick={() => setSaved(null)}>Close</button></div>
+        </section>
+      )}
+
+      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); if (u) setPage("Review"); }} /> : page === "Review" ? <div className="work">
         <div>
           <section>
             <label htmlFor="msg">Client message</label>
@@ -184,7 +202,7 @@ export default function App() {
             <p className="muted">Plus a readiness score, an editable brief and questions to send the client.</p>
           </section>
         )}
-      </div> : <Dashboard history={history} />}
+      </div> : <Dashboard history={history} user={user} onOpen={openSaved} onLogin={() => setPage("Account")} />}
 
     </main>
   );
