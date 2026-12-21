@@ -70,3 +70,46 @@ a{color:#b4a9ff}
 main.auth{max-width:460px;padding-top:56px}
 main.auth header{text-align:center}
 main.auth button{width:100%}
+
+
+/* BriefReady – Alignment Improvements */
+
+main:not(.auth) {
+  max-width: 1350px;
+  width: 100%;
+}
+
+.work {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.work > section {
+  min-width: 0;
+  height: fit-content;
+  margin-bottom: 18px;
+}
+
+.work textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.work .req {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 820px) {
+  .work {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .work > section {
+    width: 100%;
+  }
+}
+
