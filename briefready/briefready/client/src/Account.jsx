@@ -51,11 +51,11 @@ export default function Account({ user, onUser, onSkip }) {
           <input id="pw2" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </>}
         <div className="row">
-          <button type="submit" disabled={busy}>{signup ? "Create account" : "Log in"}</button>
+          <button type="submit" disabled={busy} style={{ width: "100%" }}>{signup ? "Create account" : "Log in"}</button>
         </div>
         {error && <p role="alert" className="err">{error}</p>}
-        <p>{signup ? <>Already have an account? <a href="#login">Log in</a></> : <a href="#signup">Create account</a>}</p>
-        {onSkip && <div className="row"><button type="button" className="ghost" onClick={onSkip}>Continue without account</button></div>}
+        <p style={{ textAlign: "center" }}>{signup ? <>Already have an account? <a href="#login">Log in</a></> : <a href="#signup">Create account</a>}</p>
+        {onSkip && <div className="row" style={{ justifyContent: "center" }}><button type="button" className="ghost" onClick={onSkip}>Continue without account</button></div>}
       </form>
     </section>
   );
