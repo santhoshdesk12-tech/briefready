@@ -46,3 +46,4 @@ a{color:var(--brand)}
 
 /* Stitch design colours */
 :root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--brand:#004ac6;--brandtx:#fff;--hero:#0f172a;--herotx:#fff;--c:#dcfce7;--cd:#15803d;--u:#ffedd5;--ud:#c2410c;--m:#fef3c7;--md:#b45309;color-scheme:light}
+main.auth{max-width:480px}
