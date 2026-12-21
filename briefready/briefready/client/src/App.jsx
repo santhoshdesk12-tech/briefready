@@ -9,6 +9,12 @@ function toBrief(r) {
   return `PROJECT BRIEF\n\nSummary\n${r.brief.summary}\n\nConfirmed deliverables\n${L(r.brief.deliverables)}\n\nUnresolved decisions (To Be Confirmed)\n${L(r.brief.unresolved)}\n\nChecklist\n${r.checklist.map((c) => `[ ] ${c.task} (${c.status})`).join("\n")}\n\nQuestions for the client\n${r.questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n`;
 }
 
+const SAMPLES = [
+  ["Website", EXAMPLE],
+  ["Online shop", "Need an e-commerce site for my clothing store with product management and online payment. Should look premium. Launch before the festival season."],
+  ["Mobile app", "We want an app for our gym. Members should book classes and get reminders. Budget is limited, need it soon."],
+];
+
 const TABS = ["Requirements", "Brief", "Ask client", "Outcome"];
 
 const score = (r) => r.requirements.length ? Math.round(100 * r.requirements.reduce((n, x) => n + (x.status === "Confirmed" ? 1 : x.status === "Unclear" ? 0.5 : 0), 0) / r.requirements.length) : 0;
@@ -30,6 +36,7 @@ export default function App() {
   const [fb, setFb] = useState({ title: "", outcome: "Success", lessons: "" });
   const [fbMsg, setFbMsg] = useState("");
   const [history, setHistory] = useState([]);
+  const [page, setPage] = useState("Review");
   const [tab, setTab] = useState("Requirements");
   const [quote, setQuote] = useState("");
   const [reply, setReply] = useState("");
@@ -79,7 +86,11 @@ export default function App() {
         </ol>
       </header>
 
-      <div className="work">
+      <nav className="row" aria-label="Pages">
+        {["Review", "Dashboard"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" ? ` (${history.length})` : ""}</button>)}
+      </nav>
+
+      {page === "Review" ? <div className="work">
         <div>
           <section>
             <label htmlFor="msg">Client message</label>
@@ -162,11 +173,19 @@ export default function App() {
             )}
           </section>
         ) : (
-          <section><h2>Your results appear here</h2><p className="muted">Paste a request, or use the example, then press Analyse request.</p></section>
+          <section>
+            <h2>Try a sample request</h2>
+            <p className="muted">Pick one to see a full review in a few seconds.</p>
+            <div className="row">{SAMPLES.map(([n, t]) => <button key={n} className="ghost" disabled={loading} onClick={() => { setMessage(t); analyze(t); }}>{n}</button>)}</div>
+            <h3>What you get</h3>
+            <article className="req Confirmed"><strong>Confirmed</strong><p>What the client clearly asked for, with their exact words.</p></article>
+            <article className="req Unclear"><strong>Unclear</strong><p>Vague wording such as “soon” or “premium”.</p></article>
+            <article className="req Missing"><strong>Missing</strong><p>Decisions nobody has made yet, such as budget or page count.</p></article>
+            <p className="muted">Plus a readiness score, an editable brief and questions to send the client.</p>
+          </section>
         )}
-      </div>
+      </div> : <Dashboard history={history} />}
 
-      <Dashboard history={history} />
     </main>
   );
 }
