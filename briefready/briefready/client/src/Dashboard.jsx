@@ -1,10 +1,18 @@
 const OUTCOMES = ["Success", "Partial success", "Failure"];
 
-export default function Dashboard({ history }) {
+export default function Dashboard({ history, user, onOpen, onLogin }) {
   const total = history.length;
   const count = (o) => history.filter((h) => h.outcome === o).length;
   const cards = [["Projects recorded", total], ...OUTCOMES.map((o) => [o, count(o)]),
     ["Success rate", total ? `${Math.round((count("Success") / total) * 100)}%` : "—"]];
+
+  if (!user) return (
+    <section>
+      <h2>Dashboard</h2>
+      <p>Log in to save projects and come back to them later.</p>
+      <button onClick={onLogin}>Log in or create account</button>
+    </section>
+  );
 
   return (
     <section>
@@ -24,6 +32,7 @@ export default function Dashboard({ history }) {
         <article key={i} className="req">
           <strong>{h.title}</strong> <span className="muted">{h.outcome}</span>
           {h.lessons && <p>{h.lessons}</p>}
+          <button className="ghost" onClick={() => onOpen(h)}>Open</button>
         </article>
       ))}
     </section>
