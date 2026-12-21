@@ -47,6 +47,7 @@ export default function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } });
   const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
   const authHeader = user ? { authorization: `Bearer ${user.token}` } : {};
+  const [guest, setGuest] = useState(false);
   const loadHistory = () => user && fetch("/api/history", { headers: authHeader }).then((r) => { if (r.status === 401) signIn(null); return r.ok ? r.json() : []; }).then(setHistory).catch(() => {});
   useEffect(() => { loadHistory(); }, [user]);
 
@@ -84,6 +85,16 @@ export default function App() {
   const risks = result ? ["Missing", "Unclear"].flatMap((s) => result.requirements.filter((r) => r.status === s)).slice(0, 3) : [];
   const pct = result ? score(result) : 0;
 
+  if (!user && !guest) return (
+    <main className="auth">
+      <header>
+        <h1>BriefReady</h1>
+        <p>Turn a vague client request into a clear project brief.</p>
+      </header>
+      <Account user={null} onUser={(u) => { signIn(u); setPage("Review"); }} onSkip={() => setGuest(true)} />
+    </main>
+  );
+
   return (
     <main>
       <header>
@@ -108,7 +119,7 @@ export default function App() {
         </section>
       )}
 
-      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); if (u) setPage("Review"); }} /> : page === "Review" ? <div className="work">
+      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } }} /> : page === "Review" ? <div className="work">
         <div>
           <section>
             <label htmlFor="msg">Client message</label>
