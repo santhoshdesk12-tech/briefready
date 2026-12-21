@@ -1,13 +1,9 @@
 {
-  "name": "briefready",
-  "version": "1.0.0",
+  "name": "briefready-client",
+  "private": true,
   "type": "module",
-  "scripts": {
-    "build": "npm --prefix client install && npm --prefix client run build",
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
-  },
-  "engines": { "node": ">=18" },
-  "dependencies": { "express": "^4.19.2", "zod": "^3.23.8" }
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "devDependencies": { "@vitejs/plugin-react": "^4.3.1", "vite": "^5.4.2" }
 }
  
