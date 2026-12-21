@@ -47,3 +47,26 @@ a{color:var(--brand)}
 /* Stitch design colours */
 :root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--brand:#004ac6;--brandtx:#fff;--hero:#0f172a;--herotx:#fff;--c:#dcfce7;--cd:#15803d;--u:#ffedd5;--ud:#c2410c;--m:#fef3c7;--md:#b45309;color-scheme:light}
 main.auth{max-width:480px}
+
+/* Premium dark theme */
+:root{--bg:#08080b;--card:#121217;--ink:#f4f4f7;--mute:#9b9ba8;--line:#24242d;--brand:#8b7cff;--brandtx:#0b0b0f;--c:#10291c;--cd:#6ee7a0;--u:#33230f;--ud:#ffb866;--m:#322b10;--md:#f5d565;color-scheme:dark}
+body{background:radial-gradient(900px 500px at 50% -120px,#2a2168 0,transparent 70%) no-repeat,var(--bg);min-height:100vh}
+header{background:linear-gradient(135deg,#1d1845,#121217 60%);border:1px solid #2f2a5c;border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+h1{font-size:clamp(2.4rem,6vw,3.4rem)}
+.steps li{border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.steps li:before{background:var(--brand);color:#0b0b0f}
+section{background:linear-gradient(180deg,#15151b,#101014);border-radius:24px;padding:28px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+textarea,input,select{background:#0c0c10;border-radius:16px}
+textarea:focus,input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(139,124,255,.18)}
+button{background:#fff;border-color:#fff;color:#0b0b0f;border-radius:999px;font-weight:600;padding:12px 26px;transition:transform .15s,box-shadow .15s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(139,124,255,.35)}
+button.ghost{background:transparent;color:var(--ink);border-color:#34343f}
+nav.row{background:#121217;border:1px solid var(--line);border-radius:999px;padding:8px;width:fit-content;max-width:100%;margin:0 0 18px}
+nav button{border-color:transparent!important}
+.req{background:#17171e;border-radius:18px}
+button.quote{background:var(--u);color:var(--ud);border:0;border-radius:12px}
+blockquote{border-radius:0 16px 16px 0}
+a{color:#b4a9ff}
+main.auth{max-width:460px;padding-top:56px}
+main.auth header{text-align:center}
+main.auth button{width:100%}
