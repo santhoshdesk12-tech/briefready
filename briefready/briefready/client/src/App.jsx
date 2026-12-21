@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
- 
+
 const EXAMPLE = "Build a modern website with login and payment. Finish ASAP.";
 const STATUSES = ["Confirmed", "Unclear", "Missing"];
- 
+
 function toBrief(r) {
   const L = (a) => a.map((x) => `- ${x}`).join("\n") || "- To Be Confirmed";
   return `PROJECT BRIEF\n\nSummary\n${r.brief.summary}\n\nConfirmed deliverables\n${L(r.brief.deliverables)}\n\nUnresolved decisions (To Be Confirmed)\n${L(r.brief.unresolved)}\n\nChecklist\n${r.checklist.map((c) => `[ ] ${c.task} (${c.status})`).join("\n")}\n\nQuestions for the client\n${r.questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n`;
 }
- 
+
 export default function App() {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
@@ -18,10 +18,10 @@ export default function App() {
   const [fb, setFb] = useState({ title: "", outcome: "Success", lessons: "" });
   const [fbMsg, setFbMsg] = useState("");
   const [history, setHistory] = useState([]);
- 
+
   const loadHistory = () => fetch("/api/history").then((r) => r.json()).then(setHistory).catch(() => {});
   useEffect(() => { loadHistory(); }, []);
- 
+
   async function analyze() {
     setLoading(true); setError(""); setResult(null);
     try {
@@ -32,12 +32,12 @@ export default function App() {
     } catch (e) { setError(e.message || "Something went wrong. Try again."); }
     setLoading(false);
   }
- 
+
   async function copy() {
     try { await navigator.clipboard.writeText(brief); } catch { document.querySelector("#brief").select(); document.execCommand("copy"); }
     setCopied(true); setTimeout(() => setCopied(false), 1800);
   }
- 
+
   async function sendFeedback(e) {
     e.preventDefault(); setFbMsg("");
     const r = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fb, original_message: result?.message }) });
@@ -45,14 +45,19 @@ export default function App() {
     if (r.ok) { setFbMsg("Saved to project history."); setFb({ title: "", outcome: "Success", lessons: "" }); loadHistory(); }
     else setFbMsg(d.error);
   }
- 
+
   return (
     <main>
       <header>
         <h1>BriefReady</h1>
-        <p>Paste a client's message. Get back what is confirmed, what is unclear, what is missing, and the questions to ask.</p>
+        <p>Turn a vague client message into a clear project brief. See what is confirmed, what is unclear and what is missing.</p>
+        <ol className="steps">
+          <li>Paste the client's message</li>
+          <li>Review confirmed, unclear and missing items</li>
+          <li>Edit the brief and copy it</li>
+        </ol>
       </header>
- 
+
       <section>
         <label htmlFor="msg">Client message</label>
         <textarea id="msg" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Paste a WhatsApp message, email or project description" />
@@ -62,13 +67,13 @@ export default function App() {
         </div>
         {error && <p role="alert" className="err">{error}</p>}
       </section>
- 
+
       {result && (<>
         <section>
           <h2>Original message</h2>
           <blockquote>{result.message}</blockquote>
         </section>
- 
+
         <section>
           <h2>Requirements</h2>
           {STATUSES.map((s) => {
@@ -88,14 +93,14 @@ export default function App() {
             );
           })}
         </section>
- 
+
         <section>
           <h2>Project brief, checklist and client questions</h2>
           <p className="muted">Edit anything below, then copy it.</p>
           <textarea id="brief" rows={22} value={brief} onChange={(e) => setBrief(e.target.value)} />
           <div className="row"><button onClick={copy}>{copied ? "Copied" : "Copy brief"}</button></div>
         </section>
- 
+
         <section>
           <h2>Record the project outcome</h2>
           <form onSubmit={sendFeedback}>
@@ -111,7 +116,7 @@ export default function App() {
           </form>
         </section>
       </>)}
- 
+
       <section>
         <h2>Project history</h2>
         {history.length === 0 ? <p className="muted">No outcomes saved yet. Analyse a request, then record how the project went.</p> :
@@ -125,4 +130,3 @@ export default function App() {
     </main>
   );
 }
- 
