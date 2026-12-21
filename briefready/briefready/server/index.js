@@ -103,41 +103,55 @@ app.post("/api/analyze", async (req, res) => {
 });
  
 // ---- Project outcome feedback (Supabase if configured, else local file) ----
-const FILE = path.join(__dirname, "..", "data.json");
-const sb = process.env.SUPABASE_URL && process.env.SUPABASE_KEY;
-const sbHeaders = { apikey: process.env.SUPABASE_KEY, Authorization: `Bearer ${process.env.SUPABASE_KEY}`, "content-type": "application/json", Prefer: "return=representation" };
- 
-async function saveEntry(entry) {
-  if (sb) {
-    const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/projects`, { method: "POST", headers: sbHeaders, body: JSON.stringify(entry) });
-    if (!r.ok) throw new Error("db");
-    return;
-  }
-  const all = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : [];
-  all.unshift({ ...entry, created_at: new Date().toISOString() });
-  fs.writeFileSync(FILE, JSON.stringify(all.slice(0, 200)));
+const URL_ = (process.env.SUPABASE_URL || "").replace(/\/(rest\/v1)?\/?$/, "");
+const SERVICE = process.env.SUPABASE_KEY, ANON = process.env.SUPABASE_ANON_KEY;
+const db = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "content-type": "application/json" };
+
+async function userId(req) {
+  const token = req.headers.authorization || "";
+  if (!URL_ || !token) return null;
+  const r = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, Authorization: token } });
+  return r.ok ? (await r.json()).id : null;
 }
-async function listEntries() {
-  if (sb) {
-    const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/projects?select=*&order=created_at.desc&limit=20`, { headers: sbHeaders });
-    return r.ok ? r.json() : [];
-  }
-  return fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")).slice(0, 20) : [];
+
+const Creds = z.object({ email: z.string().email(), password: z.string().min(6).max(72) });
+async function auth(req, res, route) {
+  const c = Creds.safeParse(req.body);
+  if (!c.success) return res.status(400).json({ error: "Enter a valid email and a password of at least 6 characters." });
+  try {
+    const r = await fetch(`${URL_}/auth/v1/${route}`, { method: "POST", headers: { apikey: ANON, "content-type": "application/json" }, body: JSON.stringify(c.data) });
+    const d = await r.json();
+    if (!r.ok || !d.access_token) return res.status(400).json({ error: d.msg || d.error_description || "Could not sign in. Check your details." });
+    res.json({ token: d.access_token, email: c.data.email });
+  } catch { res.status(502).json({ error: "Accounts are unavailable right now." }); }
 }
- 
+app.post("/api/signup", (req, res) => auth(req, res, "signup"));
+app.post("/api/login", (req, res) => auth(req, res, "token?grant_type=password"));
+
 const Feedback = z.object({
-  title: z.string().min(1).max(120),
-  outcome: z.enum(["Success", "Partial success", "Failure"]),
-  lessons: z.string().max(2000),
-  original_message: z.string().max(8000).optional(),
+  title: z.string().trim().min(1).max(200), outcome: z.string().max(40), lessons: z.string().max(4000).optional(),
+  original_message: z.string().max(8000).optional(), brief: z.string().max(20000).optional(),
 });
 app.post("/api/feedback", async (req, res) => {
-  const p = Feedback.safeParse(req.body);
-  if (!p.success) return res.status(400).json({ error: "Add a project name and choose an outcome." });
-  try { await saveEntry(p.data); res.json({ ok: true }); } catch { res.status(500).json({ error: "Could not save feedback." }); }
+  const f = Feedback.safeParse(req.body);
+  if (!f.success) return res.status(400).json({ error: "Enter a project name." });
+  try {
+    const id = await userId(req);
+    if (!id) return res.status(401).json({ error: "Log in to save projects." });
+    const r = await fetch(`${URL_}/rest/v1/projects`, { method: "POST", headers: db, body: JSON.stringify({ ...f.data, user_id: id }) });
+    if (!r.ok) { console.error(await r.text()); throw new Error(); }
+    res.json({ ok: true });
+  } catch { res.status(502).json({ error: "Could not save. Try again." }); }
 });
-app.get("/api/history", async (_req, res) => res.json(await listEntries().catch(() => [])));
- 
+app.get("/api/history", async (req, res) => {
+  try {
+    const id = await userId(req);
+    if (!id) return res.status(401).json([]);
+    const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${id}&select=*&order=created_at.desc&limit=20`, { headers: db });
+    res.status(r.ok ? 200 : 502).json(r.ok ? await r.json() : []);
+  } catch { res.status(502).json([]); }
+});
+
 const dist = path.join(__dirname, "..", "client", "dist");
 app.use(express.static(dist));
 app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
