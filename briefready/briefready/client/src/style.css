@@ -133,3 +133,15 @@ main:not(.auth) {
   .work > div { display: flex; flex-direction: column; }
   .work > div > section:last-child { flex: 1; }
 }
+
+/* Login page: background image, form in the blank space on the right */
+main.auth { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 18vh 4vw 16px 0; display: flex; justify-content: flex-end; align-items: center; background: #0d0830 url("/login-bg.jpg") left top / cover no-repeat; }
+main.auth header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main.auth section { width: clamp(320px, 32vw, 430px); margin: 0; padding: 20px 24px; }
+main.auth input { padding: 8px 14px; }
+main.auth label { margin: 8px 0 4px; }
+
+@media (max-width: 900px), (max-aspect-ratio: 4/3) {
+  main.auth { flex-direction: column; justify-content: flex-start; padding: calc(56.25vw + 16px) 16px 24px; background-size: 100% auto; }
+  main.auth section { width: 100%; max-width: 430px; }
+}
