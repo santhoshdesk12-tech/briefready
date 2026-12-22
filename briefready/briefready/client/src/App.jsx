@@ -40,6 +40,7 @@ export default function App() {
   const [page, setPage] = useState("Review");
   const [saved, setSaved] = useState(null);
   const [tab, setTab] = useState("Requirements");
+  const [group, setGroup] = useState("Confirmed");
   const [quote, setQuote] = useState("");
   const [reply, setReply] = useState("");
   const [before, setBefore] = useState(null);
@@ -63,7 +64,7 @@ export default function App() {
       const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
+      setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements"); setGroup("Confirmed");
     } catch (e) { setError(e.message || "Something went wrong. Try again."); }
     setLoading(false);
   }
@@ -84,6 +85,7 @@ export default function App() {
   const note = result ? `Hi! Thanks for the details. Before I start, could you help me with these?\n\n${result.questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n\nThank you!` : "";
   const risks = result ? ["Missing", "Unclear"].flatMap((s) => result.requirements.filter((r) => r.status === s)).slice(0, 3) : [];
   const pct = result ? score(result) : 0;
+  const groupItems = result ? result.requirements.filter((r) => r.status === group) : [];
 
   if (!user && !guest) return (
     <main className="auth">
@@ -150,21 +152,24 @@ export default function App() {
               {TABS.map((t) => <button key={t} className={t === tab ? "" : "ghost"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
             </div>
 
-            {tab === "Requirements" && STATUSES.map((s) => {
-              const items = result.requirements.filter((r) => r.status === s);
-              return (
-                <div key={s}>
-                  <h3><span className={`tag ${s}`}>{s}</span> {items.length}</h3>
-                  {items.map((r, i) => (
-                    <article key={i} className={`req ${s}`}>
-                      <strong>{r.name}</strong> <span className="muted">{r.category}</span>
-                      <p>{r.reason}</p>
-                      {r.evidence ? <button className="quote" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
-                    </article>
-                  ))}
-                </div>
-              );
-            })}
+            {tab === "Requirements" && <>
+              <div role="group" aria-label="Requirement status" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "20px 0 12px" }}>
+                {STATUSES.map((s) => (
+                  <button key={s} className={s === group ? "" : "ghost"} aria-pressed={s === group} onClick={() => setGroup(s)} style={{ width: "100%", padding: "10px 6px" }}>
+                    {s} ({result.requirements.filter((r) => r.status === s).length})
+                  </button>
+                ))}
+              </div>
+
+              {groupItems.length === 0 && <p className="muted">Nothing in this group.</p>}
+              {groupItems.map((r, i) => (
+                <article key={`${group}-${i}`} className={`req ${group}`}>
+                  <strong>{r.name}</strong> <span className="muted">{r.category}</span>
+                  <p>{r.reason}</p>
+                  {r.evidence ? <button className="quote" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
+                </article>
+              ))}
+            </>}
 
             {tab === "Brief" && <>
               <p className="muted">Brief, checklist and questions. Edit anything, then copy.</p>
@@ -187,18 +192,17 @@ export default function App() {
             </>}
 
             {tab === "Outcome" && (
-
-          <form onSubmit={sendFeedback}>
-            <label htmlFor="t">Project name</label>
-            <input id="t" value={fb.title} onChange={(e) => setFb({ ...fb, title: e.target.value })} />
-            <label htmlFor="o">Outcome</label>
-            <select id="o" value={fb.outcome} onChange={(e) => setFb({ ...fb, outcome: e.target.value })}>
-              <option>Success</option><option>Partial success</option><option>Failure</option>
-            </select>
-            <label htmlFor="l">Lessons learned</label>
-            <textarea id="l" rows={3} value={fb.lessons} onChange={(e) => setFb({ ...fb, lessons: e.target.value })} />
-            <div className="row"><button type="submit">Save outcome</button>{fbMsg && <span role="status">{fbMsg}</span>}</div>
-          </form>
+              <form onSubmit={sendFeedback}>
+                <label htmlFor="t">Project name</label>
+                <input id="t" value={fb.title} onChange={(e) => setFb({ ...fb, title: e.target.value })} />
+                <label htmlFor="o">Outcome</label>
+                <select id="o" value={fb.outcome} onChange={(e) => setFb({ ...fb, outcome: e.target.value })}>
+                  <option>Success</option><option>Partial success</option><option>Failure</option>
+                </select>
+                <label htmlFor="l">Lessons learned</label>
+                <textarea id="l" rows={3} value={fb.lessons} onChange={(e) => setFb({ ...fb, lessons: e.target.value })} />
+                <div className="row"><button type="submit">Save outcome</button>{fbMsg && <span role="status">{fbMsg}</span>}</div>
+              </form>
             )}
           </section>
         ) : (
