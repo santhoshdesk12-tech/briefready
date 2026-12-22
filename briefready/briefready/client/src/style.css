@@ -135,7 +135,7 @@ main:not(.auth) {
 }
 
 /* Login page: background image, form in the blank space on the right */
-main.auth { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 18vh 4vw 16px 0; display: flex; justify-content: flex-end; align-items: center; background: #0d0830 url("/login-bg.jpg") left top / cover no-repeat; }
+main.auth { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 18vh 4vw 16px 0; display: flex; justify-content: flex-end; align-items: center; background: #0d0830 url("../bg/login-bg.jpg") left top / cover no-repeat; }
 main.auth header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 main.auth section { width: clamp(320px, 32vw, 430px); margin: 0; padding: 20px 24px; }
 main.auth input { padding: 8px 14px; }
