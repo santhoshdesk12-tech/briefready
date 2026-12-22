@@ -149,3 +149,13 @@ main.auth label { margin: 8px 0 4px; }
   main.auth::after { position: absolute; background-position: top center; background-size: 100% auto; }
   main.auth section { position: static; width: 100%; max-width: 430px; margin: 0 auto; }
 }
+
+/* Login card design */
+section.login-card, main.auth section.login-card { background: #130d2e; border: 1px solid #6d4ee8; box-shadow: 0 0 28px rgba(124,77,255,.35); }
+.card-head { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 14px; }
+.card-head svg { flex: none; }
+.card-head h2 { margin: 0; font-size: 1.7rem; }
+.card-head p { margin: 4px 0 0; font-size: .9rem; }
+.card-head span { color: #a78bfa; font-weight: 600; }
+.login-card input { background: #0b0820; border-color: #241d4a; }
+.login-card button.ghost { border-color: #43358a; }
