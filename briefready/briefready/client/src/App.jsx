@@ -148,26 +148,29 @@ export default function App() {
 
         {result ? (
           <section>
-            <div className="row" role="group" aria-label="Views">
+            <div className="views" role="group" aria-label="Views">
               {TABS.map((t) => <button key={t} className={t === tab ? "" : "ghost"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
             </div>
 
             {tab === "Requirements" && <>
-              <div role="group" aria-label="Requirement status" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "20px 0 12px" }}>
+              <div className="filters" role="group" aria-label="Requirement status">
                 {STATUSES.map((s) => (
-                  <button key={s} className={s === group ? "" : "ghost"} aria-pressed={s === group} onClick={() => setGroup(s)} style={{ width: "100%", padding: "10px 6px" }}>
-                    {s} ({result.requirements.filter((r) => r.status === s).length})
+                  <button key={s} className={s} aria-pressed={s === group} onClick={() => setGroup(s)}>
+                    {s} <b>{result.requirements.filter((r) => r.status === s).length}</b>
                   </button>
                 ))}
               </div>
 
               {groupItems.length === 0 && <p className="muted">Nothing in this group.</p>}
               {groupItems.map((r, i) => (
-                <article key={`${group}-${i}`} className={`req ${group}`}>
-                  <strong>{r.name}</strong> <span className="muted">{r.category}</span>
+                <details key={`${result.message}-${group}-${i}`} className={`req ${group}`} onToggle={(e) => { if (e.currentTarget.open && r.evidence) setQuote(r.evidence); }}>
+                  <summary>
+                    <strong>{r.name}</strong>
+                    <span className="said">{r.evidence ? `“${r.evidence}”` : "Not mentioned"}</span>
+                  </summary>
                   <p>{r.reason}</p>
-                  {r.evidence ? <button className="quote" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
-                </article>
+                  <p className="muted">{r.category}</p>
+                </details>
               ))}
             </>}
 
