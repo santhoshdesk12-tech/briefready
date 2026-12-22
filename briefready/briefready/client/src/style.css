@@ -126,3 +126,10 @@ main:not(.auth) {
 }
 
 
+
+/* Make both columns end on the same line */
+@media (min-width: 821px) {
+  .work { align-items: stretch; }
+  .work > div { display: flex; flex-direction: column; }
+  .work > div > section:last-child { flex: 1; }
+}
