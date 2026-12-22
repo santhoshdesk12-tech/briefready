@@ -38,9 +38,17 @@ export default function Account({ user, onUser, onSkip }) {
   );
 
   return (
-    <section>
-      <h2>{signup ? "Create account" : "Log in"}</h2>
-      <p className="muted">Optional. You only need it to save projects.</p>
+    <section className="login-card">
+      <div className="card-head">
+        <svg width="62" height="70" viewBox="0 0 62 70" aria-hidden="true">
+          <path d="M31 2 59 12v22c0 17-11 28-28 34C14 62 3 51 3 34V12Z" fill="#5b2be0" stroke="#a78bfa" strokeWidth="3" />
+          <path d="m18 34 9 9 18-19" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div>
+          <h2>{signup ? <>Create <span>Account</span></> : <>Welcome <span>Back!</span></>}</h2>
+          <p>{signup ? "Sign up to continue with " : "Sign in to continue with "}<span>BriefReady</span></p>
+        </div>
+      </div>
       <form onSubmit={(e) => { e.preventDefault(); send(signup ? "signup" : "login"); }}>
         <label htmlFor="em">Email</label>
         <input id="em" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
