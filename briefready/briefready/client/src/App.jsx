@@ -121,7 +121,7 @@ export default function App() {
         </section>
       )}
 
-      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } }} /> : page === "Review" ? <div className="work">
+      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } }} /> : page === "Review" ? <div className={result ? "work has-result" : "work"}>
         <div>
           <section>
             <label htmlFor="msg">Client message</label>
@@ -166,9 +166,10 @@ export default function App() {
                 <details key={`${result.message}-${group}-${i}`} className={`req ${group}`} onToggle={(e) => { if (e.currentTarget.open && r.evidence) setQuote(r.evidence); }}>
                   <summary>
                     <strong>{r.name}</strong>
-                    <span className="said">{r.evidence ? `“${r.evidence}”` : "Not mentioned"}</span>
+                    <span className="why">Why?</span>
                   </summary>
                   <p>{r.reason}</p>
+                  <p className="said">{r.evidence ? `“${r.evidence}”` : "Not mentioned in the message"}</p>
                   <p className="muted">{r.category}</p>
                 </details>
               ))}
