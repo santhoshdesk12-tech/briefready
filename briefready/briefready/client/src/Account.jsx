@@ -1,70 +1,51 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-export default function Account({ user, onUser, onSkip }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState("");
-  // The signup page lives at #signup, so the browser Back button returns to log in.
-  const [signup, setSignup] = useState(() => location.hash === "#signup");
+const STYLE = { Success: "Confirmed", "Partial success": "Unclear", Failure: "Missing" };
 
-  useEffect(() => {
-    const onHash = () => { setSignup(location.hash === "#signup"); setPassword(""); setConfirm(""); setError(""); };
-    addEventListener("hashchange", onHash);
-    return () => {
-      removeEventListener("hashchange", onHash);
-      if (location.hash === "#signup") history.replaceState(null, "", location.pathname);
-    };
-  }, []);
+export default function Dashboard({ history, user, onOpen, onLogin }) {
+  const [filter, setFilter] = useState("All");
 
-  async function send(route) {
-    if (route === "signup" && password !== confirm) return setError("Passwords do not match.");
-    setBusy(true); setError("");
-    try {
-      const r = await fetch(`/api/${route}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
-      const d = await r.json();
-      if (r.ok) onUser(d); else setError(d.error);
-    } catch { setError("Something went wrong. Try again."); }
-    setBusy(false);
-  }
-
-  if (user) return (
+  if (!user) return (
     <section>
-      <h2>Your account</h2>
-      <p>Logged in as {user.email}</p>
-      <button onClick={() => onUser(null)}>Log out</button>
+      <h2>Dashboard</h2>
+      <p>Log in to see your saved projects.</p>
+      <button onClick={onLogin}>Log in</button>
     </section>
   );
 
+  const count = (o) => history.filter((h) => h.outcome === o).length;
+  const rate = history.length ? `${Math.round((100 * count("Success")) / history.length)}%` : "—";
+  const cards = [
+    ["All", history.length, "Projects recorded"],
+    ["Success", count("Success"), "Success"],
+    ["Partial success", count("Partial success"), "Partial success"],
+    ["Failure", count("Failure"), "Failure"],
+  ];
+  const shown = filter === "All" ? history : history.filter((h) => h.outcome === filter);
+
   return (
-    <section className="login-card">
-      <div className="card-head">
-        <svg width="62" height="70" viewBox="0 0 62 70" aria-hidden="true">
-          <path d="M31 2 59 12v22c0 17-11 28-28 34C14 62 3 51 3 34V12Z" fill="#5b2be0" stroke="#a78bfa" strokeWidth="3" />
-          <path d="m18 34 9 9 18-19" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <div>
-          <h2>{signup ? <>Create <span>Account</span></> : <>Welcome <span>Back!</span></>}</h2>
-          <p>{signup ? "Sign up to continue with " : "Sign in to continue with "}<span>BriefReady</span></p>
-        </div>
+    <section>
+      <h2>Dashboard</h2>
+      <p className="muted">Based on the latest 20 saved project outcomes. Success rate: {rate}</p>
+      <div role="group" aria-label="Filter projects" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+        {cards.map(([key, n, label]) => (
+          <button key={key} type="button" className="ghost" aria-pressed={filter === key} onClick={() => setFilter(key)}
+            style={{ textAlign: "left", borderRadius: 18, padding: "16px 20px", borderColor: filter === key ? "var(--brand)" : "var(--line)", background: filter === key ? "rgba(139,124,255,.16)" : "transparent" }}>
+            <span style={{ display: "block", fontSize: "1.8rem" }}>{n}</span>
+            <span className="muted">{label}</span>
+          </button>
+        ))}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(signup ? "signup" : "login"); }}>
-        <label htmlFor="em">Email</label>
-        <input id="em" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="pw">Password (6 or more characters)</label>
-        <input id="pw" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {signup && <>
-          <label htmlFor="pw2">Confirm password</label>
-          <input id="pw2" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </>}
-        <div className="row">
-          <button type="submit" disabled={busy} style={{ width: "100%" }}>{signup ? "Create account" : "Log in"}</button>
-        </div>
-        {error && <p role="alert" className="err">{error}</p>}
-        <p style={{ textAlign: "center" }}>{signup ? <>Already have an account? <a href="#login">Log in</a></> : <a href="#signup">Create account</a>}</p>
-        {onSkip && <div className="row" style={{ justifyContent: "center" }}><button type="button" className="ghost" onClick={onSkip}>Continue without account</button></div>}
-      </form>
+
+      <h3>{filter === "All" ? "All projects" : `${filter} projects`} ({shown.length})</h3>
+      {shown.length === 0 && <p className="muted">No projects here yet. Analyse a request, then save its result in the Outcome tab.</p>}
+      {shown.map((h, i) => (
+        <article key={h.id ?? i} className={`req ${STYLE[h.outcome] || ""}`}>
+          <strong>{h.title || "Untitled project"}</strong> <span className="muted">{h.outcome}{h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString()}` : ""}</span>
+          {h.lessons && <p>{h.lessons}</p>}
+          <div className="row"><button type="button" onClick={() => onOpen(h)}>View project</button></div>
+        </article>
+      ))}
     </section>
   );
 }
