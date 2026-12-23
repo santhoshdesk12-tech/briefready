@@ -40,7 +40,6 @@ export default function App() {
   const [page, setPage] = useState("Review");
   const [saved, setSaved] = useState(null);
   const [tab, setTab] = useState("Requirements");
-  const [group, setGroup] = useState("Confirmed");
   const [quote, setQuote] = useState("");
   const [reply, setReply] = useState("");
   const [before, setBefore] = useState(null);
@@ -64,7 +63,7 @@ export default function App() {
       const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements"); setGroup("Confirmed");
+      setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
     } catch (e) { setError(e.message || "Something went wrong. Try again."); }
     setLoading(false);
   }
@@ -85,7 +84,6 @@ export default function App() {
   const note = result ? `Hi! Thanks for the details. Before I start, could you help me with these?\n\n${result.questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n\nThank you!` : "";
   const risks = result ? ["Missing", "Unclear"].flatMap((s) => result.requirements.filter((r) => r.status === s)).slice(0, 3) : [];
   const pct = result ? score(result) : 0;
-  const groupItems = result ? result.requirements.filter((r) => r.status === group) : [];
 
   if (!user && !guest) return (
     <main className="auth">
@@ -148,31 +146,30 @@ export default function App() {
 
         {result ? (
           <section>
-            <div className="views" role="group" aria-label="Views">
+            <div className="row" role="group" aria-label="Views">
               {TABS.map((t) => <button key={t} className={t === tab ? "" : "ghost"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
             </div>
 
-            {tab === "Requirements" && <>
-              <div className="filters" role="group" aria-label="Requirement status">
-                {STATUSES.map((s) => (
-                  <button key={s} className={s} aria-pressed={s === group} onClick={() => setGroup(s)}>
-                    {s} <b>{result.requirements.filter((r) => r.status === s).length}</b>
-                  </button>
-                ))}
+            {tab === "Requirements" && (
+              <div className="reqlist" tabIndex={0} aria-label="Requirements by status">
+                {STATUSES.map((s) => {
+                  const items = result.requirements.filter((r) => r.status === s);
+                  return (
+                    <div key={s}>
+                      <h3><span className={`tag ${s}`}>{s}</span> {items.length}</h3>
+                      {items.length === 0 && <p className="muted">Nothing in this group.</p>}
+                      {items.map((r, i) => (
+                        <article key={i} className={`req ${s}`}>
+                          <strong>{r.name}</strong> <span className="muted">{r.category}</span>
+                          <p>{r.reason}</p>
+                          {r.evidence ? <button className="quote" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
+                        </article>
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
-
-              {groupItems.length === 0 && <p className="muted">Nothing in this group.</p>}
-              {groupItems.map((r, i) => (
-                <details key={`${result.message}-${group}-${i}`} className={`req ${group}`} onToggle={(e) => { if (e.currentTarget.open && r.evidence) setQuote(r.evidence); }}>
-                  <summary>
-                    <strong>{r.name}</strong>
-                    <span className="said">{r.evidence ? `“${r.evidence}”` : "Not mentioned"}</span>
-                  </summary>
-                  <p>{r.reason}</p>
-                  <p className="muted">{r.category}</p>
-                </details>
-              ))}
-            </>}
+            )}
 
             {tab === "Brief" && <>
               <p className="muted">Brief, checklist and questions. Edit anything, then copy.</p>
@@ -186,6 +183,7 @@ export default function App() {
               <div className="row">
                 <button onClick={() => navigator.clipboard.writeText(note).then(() => setError("")).catch(() => setError("Select the text and copy it manually."))}>Copy message</button>
                 <a href={`https://wa.me/?text=${encodeURIComponent(note)}`} target="_blank" rel="noreferrer">Open in WhatsApp</a>
+                <a href={`mailto:?subject=${encodeURIComponent("A few questions about your project")}&body=${encodeURIComponent(note)}`}>Send by email</a>
               </div>
               <label htmlFor="reply">Client’s reply</label>
               <textarea id="reply" rows={5} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Paste what the client answered" />
