@@ -126,7 +126,6 @@ export default function App() {
             <textarea id="msg" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Paste a WhatsApp message, email or project description" />
             <div className="row">
               <button onClick={() => analyze(message.trim())} disabled={loading || message.trim().length < 10}>{loading ? "Analysing…" : "Analyse request"}</button>
-              <button className="ghost" onClick={() => setMessage(EXAMPLE)}>Use example</button>
             </div>
             {error && <p role="alert" className="err">{error}</p>}
           </section>
