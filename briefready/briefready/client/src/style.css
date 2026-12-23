@@ -185,3 +185,17 @@ details.req[open] summary::after { content: "▴"; }
   .work > div { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; flex-wrap: nowrap; }
   .work > div > section { flex-shrink: 0; }
 }
+
+/* Requirement rows: name with a "Why?" link, details on click */
+details.req summary { justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
+details.req summary::after, details.req[open] summary::after { content: none; }
+.why { color: #b4a9ff; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
+details.req .said { margin: 6px 0; text-align: left; }
+
+/* After analysis: message on top, readiness and requirements side by side */
+.work.has-result > div { display: contents; }
+.work.has-result > div > section:first-child { grid-column: 1 / -1; }
+.work.has-result section { margin: 0; }
+@media (min-width: 821px) {
+  .work.has-result { align-items: stretch; }
+}
