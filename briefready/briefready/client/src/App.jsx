@@ -23,7 +23,6 @@ const HELP = {
   Brief: "A ready-made project brief you can edit and copy.",
   "Ask client": "Send your questions, then paste the reply to update the results.",
   AI: "Compares this request with your past projects and writes the best message to send.",
-  Outside: "General AI advice for this kind of project. It does not use your history or live web search.",
   Outcome: "After the project ends, record how it went. This teaches the AI.",
 };
 
@@ -55,9 +54,6 @@ export default function App() {
   const [approach, setApproach] = useState(null);
   const [learning, setLearning] = useState(false);
   const [approachError, setApproachError] = useState("");
-  const [outside, setOutside] = useState(null);
-  const [asking, setAsking] = useState(false);
-  const [outsideError, setOutsideError] = useState("");
 
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } });
   const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); setApproach(null); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
@@ -78,7 +74,7 @@ export default function App() {
       const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      setApproach(null); setApproachError(""); setOutside(null); setOutsideError(""); setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
+      setApproach(null); setApproachError(""); setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
     } catch (e) { setError(e.message || "Something went wrong. Try again."); }
     setLoading(false);
   }
@@ -93,17 +89,6 @@ export default function App() {
       setApproach({ ...d, request: result.message, draft: d.message });
     } catch (e) { setApproachError(e.message || "Something went wrong. Try again."); }
     setLearning(false);
-  }
-
-  async function getOutside() {
-    setAsking(true); setOutsideError("");
-    try {
-      const r = await fetch("/api/outside", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: result.message, questions: result.questions }) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
-      setOutside({ ...d, request: result.message, draft: d.message });
-    } catch (e) { setOutsideError(e.message || "Something went wrong. Try again."); }
-    setAsking(false);
   }
 
   async function copy() {
@@ -165,6 +150,7 @@ export default function App() {
             <textarea id="msg" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Paste a WhatsApp message, email or project description" />
             <div className="row">
               <button onClick={() => analyze(message.trim())} disabled={loading || message.trim().length < 10}>{loading ? "Analysing…" : "Analyse request"}</button>
+              <button className={result && tab === "AI" ? "" : "ghost"} title="Learns from your past projects" disabled={!result || loading || learning} onClick={() => { setTab("AI"); if (user && approach?.request !== result.message) getApproach(); setTimeout(() => document.querySelector("#results")?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }}>✦ AI</button>
             </div>
             {error && <p role="alert" className="err">{error}</p>}
           </section>
@@ -183,11 +169,9 @@ export default function App() {
         </div>
 
         {result ? (
-          <section>
+          <section id="results">
             <div className="row" role="group" aria-label="Views">
               {TABS.map((t) => <button key={t} className={t === tab ? "" : "ghost"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
-              <button className={tab === "AI" ? "" : "ghost"} aria-label="AI suggestion" title="AI suggestion" disabled={learning} onClick={() => { setTab("AI"); if (user && approach?.request !== result.message) getApproach(); }}>✦ My projects AI</button>
-              <button className={tab === "Outside" ? "" : "ghost"} disabled={asking} onClick={() => { setTab("Outside"); if (outside?.request !== result.message) getOutside(); }}>✦ General AI</button>
             </div>
 
             <p className="muted">{HELP[tab]}</p>
@@ -251,24 +235,6 @@ export default function App() {
                 {[["What to do", approach.do], ["What to avoid", approach.avoid], ["Ask early", approach.ask]].map(([heading, tips]) => tips.length > 0 && <div key={heading}>
                   <h3>{heading}</h3>
                   <ul>{tips.map((t, i) => <li key={i}>{t.text} <span className="muted">From: {approach.sources[t.source - 1].title} ({approach.sources[t.source - 1].outcome})</span></li>)}</ul>
-                </div>)}
-              </>}
-            </>}
-
-            {tab === "Outside" && <>
-              {asking && <p role="status">Getting advice…</p>}
-              {outsideError && <><p role="alert" className="err">{outsideError}</p><div className="row"><button onClick={getOutside}>Try again</button></div></>}
-              {outside?.request === result.message && <>
-                <p>{outside.summary}</p>
-                <label htmlFor="out">Suggested message to your client</label>
-                <textarea id="out" rows={10} value={outside.draft} onChange={(e) => setOutside({ ...outside, draft: e.target.value })} />
-                <div className="row">
-                  <button onClick={() => navigator.clipboard.writeText(outside.draft).catch(() => setOutsideError("Select the text and copy it manually."))}>Copy message</button>
-                  <a href={`https://wa.me/?text=${encodeURIComponent(outside.draft)}`} target="_blank" rel="noreferrer">Open in WhatsApp</a>
-                </div>
-                {[["What to do", outside.do], ["What to avoid", outside.avoid], ["Ask early", outside.ask]].map(([heading, tips]) => tips.length > 0 && <div key={heading}>
-                  <h3>{heading}</h3>
-                  <ul>{tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
                 </div>)}
               </>}
             </>}
