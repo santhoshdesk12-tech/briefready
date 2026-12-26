@@ -18,6 +18,15 @@ const SAMPLES = [
 
 const TABS = ["Requirements", "Brief", "Ask client", "Outcome"];
 
+const HELP = {
+  Requirements: "What the client asked for, what is vague and what is missing.",
+  Brief: "A ready-made project brief you can edit and copy.",
+  "Ask client": "Send your questions, then paste the reply to update the results.",
+  AI: "Compares this request with your past projects and writes the best message to send.",
+  Outside: "General AI advice for this kind of project. It does not use your history or live web search.",
+  Outcome: "After the project ends, record how it went. This teaches the AI.",
+};
+
 const score = (r) => r.requirements.length ? Math.round(100 * r.requirements.reduce((n, x) => n + (x.status === "Confirmed" ? 1 : x.status === "Unclear" ? 0.5 : 0), 0) / r.requirements.length) : 0;
 
 function Highlight({ text, quote }) {
@@ -43,9 +52,15 @@ export default function App() {
   const [quote, setQuote] = useState("");
   const [reply, setReply] = useState("");
   const [before, setBefore] = useState(null);
+  const [approach, setApproach] = useState(null);
+  const [learning, setLearning] = useState(false);
+  const [approachError, setApproachError] = useState("");
+  const [outside, setOutside] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [outsideError, setOutsideError] = useState("");
 
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } });
-  const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
+  const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); setApproach(null); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
   const authHeader = user ? { authorization: `Bearer ${user.token}` } : {};
   const [guest, setGuest] = useState(false);
   const loadHistory = () => user && fetch("/api/history", { headers: authHeader }).then((r) => { if (r.status === 401) signIn(null); return r.ok ? r.json() : []; }).then(setHistory).catch(() => {});
@@ -63,9 +78,32 @@ export default function App() {
       const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
+      setApproach(null); setApproachError(""); setOutside(null); setOutsideError(""); setResult(data); setBrief(toBrief(data)); setBefore(previous); setReply(""); setTab("Requirements");
     } catch (e) { setError(e.message || "Something went wrong. Try again."); }
     setLoading(false);
+  }
+
+  async function getApproach() {
+    setLearning(true); setApproachError("");
+    try {
+      const r = await fetch("/api/approach", { method: "POST", headers: { "content-type": "application/json", ...authHeader }, body: JSON.stringify({ message: result.message, questions: result.questions }) });
+      const d = await r.json();
+      if (r.status === 401 && user) signIn(null);
+      if (!r.ok) throw new Error(d.error);
+      setApproach({ ...d, request: result.message, draft: d.message });
+    } catch (e) { setApproachError(e.message || "Something went wrong. Try again."); }
+    setLearning(false);
+  }
+
+  async function getOutside() {
+    setAsking(true); setOutsideError("");
+    try {
+      const r = await fetch("/api/outside", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: result.message, questions: result.questions }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      setOutside({ ...d, request: result.message, draft: d.message });
+    } catch (e) { setOutsideError(e.message || "Something went wrong. Try again."); }
+    setAsking(false);
   }
 
   async function copy() {
@@ -104,6 +142,7 @@ export default function App() {
           <li>Paste the request and see the gaps</li>
           <li>Send the questions to your client</li>
           <li>Paste the reply and watch readiness update</li>
+          <li>Record the outcome so the AI learns for next time</li>
         </ol>
       </header>
 
@@ -147,7 +186,11 @@ export default function App() {
           <section>
             <div className="row" role="group" aria-label="Views">
               {TABS.map((t) => <button key={t} className={t === tab ? "" : "ghost"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
+              <button className={tab === "AI" ? "" : "ghost"} aria-label="AI suggestion" title="AI suggestion" disabled={learning} onClick={() => { setTab("AI"); if (user && approach?.request !== result.message) getApproach(); }}>✦ My projects AI</button>
+              <button className={tab === "Outside" ? "" : "ghost"} disabled={asking} onClick={() => { setTab("Outside"); if (outside?.request !== result.message) getOutside(); }}>✦ General AI</button>
             </div>
+
+            <p className="muted">{HELP[tab]}</p>
 
             {tab === "Requirements" && (
               <div className="reqlist" tabIndex={0} aria-label="Requirements by status">
@@ -191,6 +234,45 @@ export default function App() {
               {error && <p role="alert" className="err">{error}</p>}
             </>}
 
+            {tab === "AI" && <>
+              {learning && <p role="status">Comparing with your past projects…</p>}
+              {approachError && <div className="row"><button onClick={getApproach}>Try again</button></div>}
+              {!user && <p className="muted">Log in to use your project history.</p>}
+              {approachError && <p role="alert" className="err">{approachError}</p>}
+              {approach?.request === result.message && <>
+                <label htmlFor="ai">Suggested message to your client</label>
+                <textarea id="ai" rows={10} value={approach.draft} onChange={(e) => setApproach({ ...approach, draft: e.target.value })} />
+                <div className="row">
+                  <button onClick={() => navigator.clipboard.writeText(approach.draft).catch(() => setApproachError("Select the text and copy it manually."))}>Copy message</button>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(approach.draft)}`} target="_blank" rel="noreferrer">Open in WhatsApp</a>
+                </div>
+                <p>{approach.summary}</p>
+                {approach.plan?.length > 0 && <><h3>Recommended plan</h3><ol>{approach.plan.map((p, i) => <li key={i}>{p}</li>)}</ol></>}
+                {[["What to do", approach.do], ["What to avoid", approach.avoid], ["Ask early", approach.ask]].map(([heading, tips]) => tips.length > 0 && <div key={heading}>
+                  <h3>{heading}</h3>
+                  <ul>{tips.map((t, i) => <li key={i}>{t.text} <span className="muted">From: {approach.sources[t.source - 1].title} ({approach.sources[t.source - 1].outcome})</span></li>)}</ul>
+                </div>)}
+              </>}
+            </>}
+
+            {tab === "Outside" && <>
+              {asking && <p role="status">Getting advice…</p>}
+              {outsideError && <><p role="alert" className="err">{outsideError}</p><div className="row"><button onClick={getOutside}>Try again</button></div></>}
+              {outside?.request === result.message && <>
+                <p>{outside.summary}</p>
+                <label htmlFor="out">Suggested message to your client</label>
+                <textarea id="out" rows={10} value={outside.draft} onChange={(e) => setOutside({ ...outside, draft: e.target.value })} />
+                <div className="row">
+                  <button onClick={() => navigator.clipboard.writeText(outside.draft).catch(() => setOutsideError("Select the text and copy it manually."))}>Copy message</button>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(outside.draft)}`} target="_blank" rel="noreferrer">Open in WhatsApp</a>
+                </div>
+                {[["What to do", outside.do], ["What to avoid", outside.avoid], ["Ask early", outside.ask]].map(([heading, tips]) => tips.length > 0 && <div key={heading}>
+                  <h3>{heading}</h3>
+                  <ul>{tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                </div>)}
+              </>}
+            </>}
+
             {tab === "Outcome" && (
               <form onSubmit={sendFeedback}>
                 <label htmlFor="t">Project name</label>
@@ -214,6 +296,7 @@ export default function App() {
             <article className="req Confirmed"><strong>Confirmed</strong><p>What the client clearly asked for, with their exact words.</p></article>
             <article className="req Unclear"><strong>Unclear</strong><p>Vague wording such as “soon” or “premium”.</p></article>
             <article className="req Missing"><strong>Missing</strong><p>Decisions nobody has made yet, such as budget or page count.</p></article>
+            <article className="req Confirmed"><strong>Learns from your projects</strong><p>Save how each project went, and get advice for the next similar one.</p></article>
             <p className="muted">Plus a readiness score, an editable brief and questions to send the client.</p>
           </section>
         )}
