@@ -283,6 +283,11 @@ export default function App() {
     setLearning(false);
   }
 
+  function startAgain() {
+    setMessage(""); setResult(null); setSaved(null); setBrief(""); setBefore(null); setReply(""); setQuote(""); setError(""); setApproach(null); setApproachError(""); setTab("Requirements");
+    document.querySelector("#msg")?.focus();
+  }
+
   async function copy() {
     try { await navigator.clipboard.writeText(brief); } catch { document.querySelector("#brief").select(); document.execCommand("copy"); }
     setCopied(true); setTimeout(() => setCopied(false), 1800);
@@ -341,8 +346,13 @@ export default function App() {
       {page === "Account" ? <Account user={user} onUser={changeUser} /> : page === "Review" ? <div className="work">
         <div>
           <section>
-            <label htmlFor="msg">Client message</label>
-            <textarea id="msg" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Paste a WhatsApp message, email or project description" />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <label htmlFor="msg" style={{ fontWeight: 700, fontSize: "1.1rem" }}>Client message</label>
+              <button type="button" className="ghost" aria-label="Clear and start again" title="Clear and start again" disabled={loading || (!message && !result)} onClick={startAgain} style={{ width: 42, height: 42, minWidth: 0, padding: 0, margin: 0, borderRadius: "50%", display: "grid", placeItems: "center" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.6-6.4M21 3v6h-6" /></svg>
+              </button>
+            </div>
+            <textarea id="msg" style={{ fontWeight: 600 }} rows={6} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Paste a WhatsApp message, email or project description" />
             <div className="row">
               <button onClick={() => analyze(message.trim())} disabled={loading || message.trim().length < 10}>{loading ? "Analysing…" : "Analyse request"}</button>
               <button className={result && tab === "AI" ? "" : "ghost"} title="Learns from your past projects" disabled={!result || loading || learning} onClick={() => { setTab("AI"); if (user && approach?.request !== result.message) getApproach(); setTimeout(() => document.querySelector("#results")?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }}>✦ AI</button>
