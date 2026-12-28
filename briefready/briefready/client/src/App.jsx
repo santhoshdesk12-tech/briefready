@@ -156,6 +156,51 @@ function Checklists({ history, current }) {
   </div>);
 }
 
+// Five scores (0-100) worked out from the saved projects.
+function Insights({ history }) {
+  const total = history.length;
+  if (!total) return <p>Save your first project outcome to draw your pentagon.</p>;
+  const pc = (n, d) => (d ? Math.round((100 * n) / d) : 0);
+  const count = (o) => history.filter((h) => h.outcome === o).length;
+  const tasks = history.flatMap((h) => [...String(h.brief || "").matchAll(/^\[ \] .+\((Confirmed|To Be Confirmed|Unclear|Missing)\)$/gm)].map((m) => m[1]));
+  const lessons = history.filter((h) => h.lessons?.trim());
+  const axes = [
+    ["Success", pc(count("Success"), total), "Agree on the scope in writing before you start."],
+    ["Clarity", pc(tasks.filter((t) => t === "Confirmed").length, tasks.length), "Get the open questions answered before building."],
+    ["Lessons", pc(lessons.length, total), "Write a lesson each time you save a project."],
+    ["Detail", pc(lessons.filter((h) => h.lessons.trim().split(/\s+/).length >= 8).length, total), "Write fuller lessons: what happened and what you will change."],
+    ["Experience", pc(Math.min(total, 20), 20), "Save more finished projects so the AI has more to learn from."],
+  ];
+  const at = (i, r) => { const a = (Math.PI * 2 * i) / 5 - Math.PI / 2; return [180 + r * Math.cos(a), 160 + r * Math.sin(a)]; };
+  const shape = (radius) => axes.map((x, i) => at(i, radius(x)).join(",")).join(" ");
+  const weakest = axes.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return <>
+    <div className="stats">
+      <svg viewBox="0 0 360 310" role="img" aria-label={axes.map(([n, v]) => `${n} ${v}%`).join(", ")}>
+        {[25, 50, 75, 100].map((r) => <polygon key={r} className="ring" points={shape(() => r * 1.1)} />)}
+        {axes.map((x, i) => <line key={i} className="ring" x1="180" y1="160" x2={at(i, 110)[0]} y2={at(i, 110)[1]} />)}
+        <polygon className="area" points={shape(([, v]) => v * 1.1)} />
+        {axes.map(([n, v], i) => <text key={n} x={at(i, 134)[0]} y={at(i, 134)[1]} textAnchor="middle">{n}</text>)}
+      </svg>
+      <div>
+        {axes.map(([n, v]) => <div key={n} className="score"><span>{n}</span><b>{v}%</b><progress max="100" value={v} aria-label={n} /></div>)}
+        <p className="muted">From your latest {total} saved projects. Success: {count("Success")}, Partial: {count("Partial success")}, Failure: {count("Failure")}.</p>
+      </div>
+    </div>
+    <h3>Your next move</h3>
+    <blockquote>{weakest[2]}</blockquote>
+    <h3>Lesson Wall</h3>
+    {!lessons.length && <p className="muted">Your lessons will appear here.</p>}
+    <div className="wall">
+      {lessons.map((h) => <article key={h.id || h.created_at} className={`req ${h.outcome === "Success" ? "Confirmed" : "Unclear"}`}>
+        <strong>{h.outcome === "Success" ? "Repeat this" : "Avoid this"}</strong>
+        <p translate="no">{h.lessons}</p>
+        <p className="muted" translate="no">{h.title}</p>
+      </article>)}
+    </div>
+  </>;
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
   useEffect(() => { try { localStorage.setItem("lang", lang); } catch {} }, [lang]);
@@ -405,9 +450,7 @@ export default function App() {
         {page === "Profile" && (user
           ? <><p>Logged in as <span translate="no">{user.email}</span></p><div className="row"><button onClick={() => changeUser(null)}>Log out</button></div></>
           : <><p>You are using BriefReady as a guest.</p><div className="row"><button onClick={() => setPage("Account")}>Log in</button></div></>)}
-        {page === "Stats" && (user
-          ? <><p className="muted">From your latest 20 saved projects.</p><ul><li>Projects saved: {history.length}</li>{["Success", "Partial success", "Failure"].map((o) => <li key={o}><span>{o}</span>: {history.filter((h) => h.outcome === o).length}</li>)}</ul></>
-          : <p>Log in to see your statistics.</p>)}
+        {page === "Stats" && (user ? <Insights history={history} /> : <p>Log in to see your statistics.</p>)}
         {page === "Help" && <>
           <ol><li>Paste the client request and press Analyse request.</li><li>Send the questions to your client.</li><li>Paste the reply to update the results.</li><li>Save the outcome so the AI learns for next time.</li></ol>
           <h3>Contact support</h3>
