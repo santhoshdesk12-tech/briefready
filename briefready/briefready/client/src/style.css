@@ -197,3 +197,16 @@ details.req[open] summary::after { content: "▴"; }
 /* Four steps: two by two, stacked on phones */
 main header .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:620px){main header .steps{grid-template-columns:1fr}}
+
+/* Profile menu, top right */
+main header { position: relative; }
+main header h1 { padding-inline-end: 56px; }
+.profile { position: absolute; top: 16px; inset-inline-end: 16px; z-index: 30; }
+main.auth > .profile { position: fixed; }
+main .profile button.avatar { width: 46px; height: 46px; min-width: 0; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center; background: #1d1845; color: #fff; border: 1px solid #a78bfa; }
+.profile .menu { position: absolute; top: 54px; inset-inline-end: 0; width: 250px; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #121217; color: #fff; border: 1px solid #2f2a5c; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.5); text-align: start; overflow-wrap: anywhere; }
+.profile .menu label { margin: 8px 0 0; font-weight: 700; }
+.profile .menu strong:not(:first-child) { margin-top: 8px; }
+main .profile .menu button { width: 100%; margin: 0; }
+.profile .menu select { width: 100%; margin: 0; }
+.profile .menu a { color: #b9a8ff; }
