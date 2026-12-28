@@ -502,7 +502,6 @@ export default function App() {
               <p translate="no" style={{ fontWeight: 700, color: "#c9bbff", overflowWrap: "anywhere" }}>{SUPPORT_EMAIL}</p>
               <div className="row">
                 <a href={`https://mail.google.com/mail/?view=cm&to=${SUPPORT_EMAIL}&su=BriefReady%20support`} target="_blank" rel="noreferrer">Write in Gmail</a>
-                <a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Open email app</a>
                 <button type="button" className="ghost" onClick={(e) => { const b = e.currentTarget; navigator.clipboard.writeText(SUPPORT_EMAIL).then(() => { b.textContent = "Copied"; }).catch(() => {}); }}>Copy address</button>
               </div>
             </div>
