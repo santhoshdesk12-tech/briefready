@@ -171,16 +171,32 @@ function Insights({ history }) {
     ["Detail", pc(lessons.filter((h) => h.lessons.trim().split(/\s+/).length >= 8).length, total), "Write fuller lessons: what happened and what you will change."],
     ["Experience", pc(Math.min(total, 20), 20), "Save more finished projects so the AI has more to learn from."],
   ];
-  const at = (i, r) => { const a = (Math.PI * 2 * i) / 5 - Math.PI / 2; return [180 + r * Math.cos(a), 160 + r * Math.sin(a)]; };
+  const CX = 260, CY = 225, R = 145;
+  const at = (i, r) => { const a = (Math.PI * 2 * i) / 5 - Math.PI / 2; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; };
+  const size = ([, v]) => Math.max(v, 6) * R / 100;
   const shape = (radius) => axes.map((x, i) => at(i, radius(x)).join(",")).join(" ");
   const weakest = axes.reduce((a, b) => (b[1] < a[1] ? b : a));
   return <>
     <div className="stats">
-      <svg viewBox="0 0 360 310" role="img" aria-label={axes.map(([n, v]) => `${n} ${v}%`).join(", ")}>
-        {[25, 50, 75, 100].map((r) => <polygon key={r} className="ring" points={shape(() => r * 1.1)} />)}
-        {axes.map((x, i) => <line key={i} className="ring" x1="180" y1="160" x2={at(i, 110)[0]} y2={at(i, 110)[1]} />)}
-        <polygon className="area" points={shape(([, v]) => v * 1.1)} />
-        {axes.map(([n, v], i) => <text key={n} x={at(i, 134)[0]} y={at(i, 134)[1]} textAnchor="middle">{n}</text>)}
+      <svg viewBox="0 0 520 440" role="img" aria-label={axes.map(([n, v]) => `${n} ${v}%`).join(", ")} style={{ width: "100%", maxWidth: 580, justifySelf: "center", fontFamily: "inherit" }}>
+        <defs>
+          <linearGradient id="pgBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3b2a8f" /><stop offset="1" stopColor="#172a6e" /></linearGradient>
+          <linearGradient id="pgData" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c084fc" /><stop offset="0.5" stopColor="#8b5cf6" /><stop offset="1" stopColor="#3b82f6" /></linearGradient>
+          <filter id="pgGlow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="9" floodColor="#8b5cf6" floodOpacity="0.8" /></filter>
+        </defs>
+        {[18, 15, 12, 9, 6, 3].map((d) => <polygon key={d} points={shape(() => R)} transform={`translate(0 ${d})`} fill={d > 12 ? "#0f0b2e" : "#241a66"} />)}
+        {[1, 0.8, 0.6, 0.4, 0.2].map((f, i) => <polygon key={f} points={shape(() => R * f)} fill={i % 2 ? "#2b2370" : "url(#pgBase)"} stroke="#7c6cf0" strokeWidth="1.2" />)}
+        {axes.map((x, i) => <line key={i} x1={CX} y1={CY} x2={at(i, R)[0]} y2={at(i, R)[1]} stroke="#7c6cf0" strokeWidth="1.2" />)}
+        {[10, 8, 6, 4, 2].map((d) => <polygon key={d} points={shape(size)} transform={`translate(0 ${d})`} fill="#4c1d95" fillOpacity="0.55" />)}
+        <polygon points={shape(size)} fill="url(#pgData)" fillOpacity="0.82" stroke="#e9d5ff" strokeWidth="3" strokeLinejoin="round" filter="url(#pgGlow)" />
+        {axes.map((x, i) => { const [px, py] = at(i, size(x)); return <circle key={i} cx={px} cy={py} r="6.5" fill="#fff" stroke="#6d28d9" strokeWidth="3.5" />; })}
+        {axes.map(([n, v], i) => { const [px, py] = at(i, R + 48); return (
+          <g key={n}>
+            <rect x={px - 62} y={py - 24} width="124" height="48" rx="16" fill="#1b1550" stroke="#a78bfa" strokeWidth="1.5" />
+            <text x={px} y={py - 6} textAnchor="middle" dominantBaseline="middle" fill="#ddd6fe" fontSize="14">{n}</text>
+            <text x={px} y={py + 12} textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize="16" fontWeight="700">{`${v}%`}</text>
+          </g>
+        ); })}
       </svg>
       <div>
         {axes.map(([n, v]) => <div key={n} className="score"><span>{n}</span><b>{v}%</b><progress max="100" value={v} aria-label={n} /></div>)}
