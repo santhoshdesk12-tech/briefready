@@ -210,3 +210,17 @@ main .profile button.avatar { width: 46px; height: 46px; min-width: 0; padding: 
 main .profile .menu button { width: 100%; margin: 0; }
 .profile .menu select { width: 100%; margin: 0; }
 .profile .menu a { color: #b9a8ff; }
+
+/* Profile menu in the example's layout */
+.profile .menu { width: min(290px, calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow-y: auto; gap: 0; }
+main .profile button.avatar { font-weight: 700; font-size: 1.1rem; }
+.profile .who { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; }
+.profile .who .initial { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #5b2be0; font-weight: 700; font-size: 1.3rem; }
+.profile .who div { min-width: 0; display: flex; flex-direction: column; }
+.profile .who strong { margin: 0; }
+.profile .group { display: flex; flex-direction: column; border-top: 1px solid #2f2a5c; padding: 8px 0; }
+main .profile .menu button.item { display: flex; align-items: center; gap: 14px; justify-content: flex-start; background: transparent; color: #fff; border: 0; border-radius: 10px; padding: 10px 12px; text-align: start; box-shadow: none; }
+main .profile .menu button.item:hover, main .profile .menu button.item.on { background: #2a2358; color: #c9bbff; }
+main .profile .menu button.logout { background: transparent; color: #c9bbff; border: 1px solid #8b7cf6; flex: none; }
+main label.tick { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+main label.tick input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; }
