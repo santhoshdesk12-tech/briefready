@@ -36,7 +36,7 @@ function Highlight({ text, quote }) {
 }
 
 // Put your real support address here.
-const SUPPORT_EMAIL = "";
+const SUPPORT_EMAIL = "briefready.support@gmail.com";
 const LANGUAGES = [["en", "English"], ["ta", "தமிழ்"], ["hi", "हिन्दी"], ["te", "తెలుగు"], ["ml", "മലയാളം"], ["kn", "ಕನ್ನಡ"], ["bn", "বাংলা"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["pt", "Português"], ["ru", "Русский"], ["ar", "العربية"], ["zh", "中文"], ["ja", "日本語"], ["ko", "한국어"], ["id", "Bahasa Indonesia"]];
 const ATTRS = ["placeholder", "aria-label", "title"];
 const originals = new WeakMap();
@@ -221,6 +221,8 @@ function Insights({ history }) {
     </div>
   </>;
 }
+
+const card = { border: "1px solid #2f2a5c", borderRadius: 18, padding: 20, background: "#17152a" };
 
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
@@ -473,9 +475,28 @@ export default function App() {
           : <><p>You are using BriefReady as a guest.</p><div className="row"><button onClick={() => setPage("Account")}>Log in</button></div></>)}
         {page === "Stats" && (user ? <Insights history={history} /> : <p>Log in to see your statistics.</p>)}
         {page === "Help" && <>
-          <ol><li>Paste the client request and press Analyse request.</li><li>Send the questions to your client.</li><li>Paste the reply to update the results.</li><li>Save the outcome so the AI learns for next time.</li></ol>
-          <h3>Contact support</h3>
-          {SUPPORT_EMAIL ? <p><a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Email support</a></p> : <p className="muted">Support email not added yet.</p>}
+          <p className="muted">Learn the four steps, or send us a message.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 16 }}>
+            <div style={card}>
+              <h3 style={{ marginTop: 0 }}>How it works</h3>
+              {["Paste the client request and press Analyse request.", "Send the questions to your client.", "Paste the reply to update the results.", "Save the outcome so the AI learns for next time."].map((t, i) => (
+                <div key={t} style={{ display: "flex", gap: 12, alignItems: "center", margin: "12px 0" }}>
+                  <b translate="no" style={{ flex: "none", width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", background: "#8b7cf6", color: "#0b0b0f" }}>{i + 1}</b>
+                  <span>{t}</span>
+                </div>
+              ))}
+            </div>
+            <div style={card}>
+              <h3 style={{ marginTop: 0 }}>Contact support</h3>
+              <p>Found a problem or have a question? Email us and describe what happened. A screenshot helps.</p>
+              <p translate="no" style={{ fontWeight: 700, color: "#c9bbff", overflowWrap: "anywhere" }}>{SUPPORT_EMAIL}</p>
+              <div className="row">
+                <a href={`https://mail.google.com/mail/?view=cm&to=${SUPPORT_EMAIL}&su=BriefReady%20support`} target="_blank" rel="noreferrer">Write in Gmail</a>
+                <a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Open email app</a>
+                <button type="button" className="ghost" onClick={(e) => { const b = e.currentTarget; navigator.clipboard.writeText(SUPPORT_EMAIL).then(() => { b.textContent = "Copied"; }).catch(() => {}); }}>Copy address</button>
+              </div>
+            </div>
+          </div>
         </>}
         {page === "About" && <p>BriefReady turns a vague client request into a clear project brief, a checklist and questions for the client. It can also use your past project lessons to suggest an approach.</p>}
       </section>}
