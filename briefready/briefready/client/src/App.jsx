@@ -98,7 +98,15 @@ function useTranslation(lang) {
   }, [lang]);
 }
 
-function ProfileMenu({ user, onLogin, onLogout, onNavigate, projectCount, lang, setLang }) {
+const ICONS = {
+  Review: "M3 11l9-8 9 8M5 10v10h14V10", Dashboard: "M3 6h6l2 2h10v11H3z", Checklists: "M8 4H5v17h14V4h-3M8 3h8v3H8zM8 13l3 3 5-6",
+  Settings: "M4 7h16M4 17h16M9 4v6M15 14v6", Profile: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6", Stats: "M5 20v-7M12 20V4M19 20v-10",
+  Help: "M9 9a3 3 0 115 2c-1 1-2 1.500-2 3M12 18v.1", About: "M12 11v7M12 7v.1",
+};
+const PAGES = { Review: "Dashboard", Dashboard: "My Projects", Checklists: "My Checklists", Settings: "Settings", Profile: "Profile", Stats: "Usage Stats", Help: "Help & Support", About: "About BriefReady" };
+const GROUPS = [["Review", "Dashboard", "Checklists", "Settings", "Profile"], ["Stats", "Help", "About"]];
+
+function ProfileMenu({ user, page, onLogin, onLogout, onNavigate }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -107,30 +115,45 @@ function ProfileMenu({ user, onLogin, onLogout, onNavigate, projectCount, lang, 
     addEventListener("keydown", close);
     return () => { removeEventListener("pointerdown", close); removeEventListener("keydown", close); };
   }, []);
+  const name = user ? user.email.split("@")[0] : "Guest";
+  const go = (p) => { setOpen(false); onNavigate(p); };
   return (
     <div className="profile" ref={box}>
       <button type="button" className="avatar" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+        <span translate="no">{name[0].toUpperCase()}</span>
       </button>
       {open && (
         <div className="menu">
-          {onNavigate && <>
-            <button type="button" className="ghost" onClick={() => { setOpen(false); onNavigate("Review"); }}>Dashboard</button>
-            <button type="button" className="ghost" onClick={() => { setOpen(false); onNavigate("Dashboard"); }}>Projects{user ? ` (${projectCount})` : ""}</button>
-          </>}
-          <strong>Account</strong>
-          {user && <span translate="no">{user.email}</span>}
-          <button type="button" onClick={() => { setOpen(false); user ? onLogout() : onLogin(); }}>{user ? "Log out" : "Log in"}</button>
-          <strong>Contact support</strong>
-          {SUPPORT_EMAIL ? <a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Email support</a> : <span>Support email not added yet.</span>}
-          <label htmlFor="lang">Language</label>
-          <select id="lang" translate="no" value={lang} onChange={(e) => setLang(e.target.value)}>
-            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
+          <div className="who">
+            <span className="initial" translate="no">{name[0].toUpperCase()}</span>
+            <div><strong translate={user ? "no" : "yes"}>{name}</strong>{user && <small translate="no">{user.email}</small>}</div>
+          </div>
+          {onNavigate && GROUPS.map((group, i) => <div className="group" key={i}>
+            {group.map((p) => <button type="button" key={p} className={p === page ? "item on" : "item"} onClick={() => go(p)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{(p === "Help" || p === "About") && <circle cx="12" cy="12" r="10" />}<path d={ICONS[p]} /></svg>
+              {PAGES[p]}
+            </button>)}
+          </div>)}
+          <button type="button" className="logout" onClick={() => { setOpen(false); user ? onLogout() : onLogin(); }}>{user ? "Log out" : "Log in"}</button>
         </div>
       )}
     </div>
   );
+}
+
+// Checklist lines are stored inside each saved brief as "[ ] task (status)".
+function Checklists({ history, current }) {
+  const [done, setDone] = useState(() => { try { return JSON.parse(localStorage.getItem("ticks")) || {}; } catch { return {}; } });
+  const toggle = (key) => { const next = { ...done, [key]: !done[key] }; setDone(next); try { localStorage.setItem("ticks", JSON.stringify(next)); } catch {} };
+  const lists = [
+    ...(current ? [{ id: "current", title: "Current request", tasks: current.checklist.map((c) => `${c.task} (${c.status})`) }] : []),
+    ...history.map((h) => ({ id: h.id || h.created_at, title: h.title, tasks: [...String(h.brief || "").matchAll(/^\[ \] (.+)$/gm)].map((m) => m[1]) })),
+  ].filter((l) => l.tasks.length);
+  if (!lists.length) return <p className="muted">No checklists yet. Analyse a request or save a project outcome.</p>;
+  return lists.map((l) => <div key={l.id}>
+    <h3>{l.title}</h3>
+    {l.tasks.map((t) => <label className="tick" key={t}><input type="checkbox" checked={!!done[`${l.id}:${t}`]} onChange={() => toggle(`${l.id}:${t}`)} /> <span>{t}</span></label>)}
+  </div>);
 }
 
 export default function App() {
@@ -210,7 +233,7 @@ export default function App() {
   const pct = result ? score(result) : 0;
 
   const changeUser = (u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } };
-  const menu = <ProfileMenu projectCount={history.length} onNavigate={user || guest ? (p) => { setPage(p); loadHistory(); } : null} user={user} lang={lang} setLang={setLang} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
+  const menu = <ProfileMenu user={user} page={page} onNavigate={user || guest ? (p) => { setPage(p); loadHistory(); } : null} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
 
   if (!user && !guest) return (
     <main className="auth">
@@ -370,7 +393,28 @@ export default function App() {
             <p className="muted">Plus a readiness score, an editable brief and questions to send the client.</p>
           </section>
         )}
-      </div> : <Dashboard history={history} user={user} onOpen={openSaved} onLogin={() => setPage("Account")} />}
+      </div> : page === "Dashboard" ? <div ref={(el) => el?.querySelectorAll("h2").forEach((h) => { if (h.textContent === "Dashboard") h.textContent = "My Projects"; })}><Dashboard history={history} user={user} onOpen={openSaved} onLogin={() => setPage("Account")} /></div> : <section>
+        <h2>{PAGES[page]}</h2>
+        {page === "Checklists" && <Checklists history={history} current={result} />}
+        {page === "Settings" && <>
+          <label htmlFor="lang">Language</label>
+          <select id="lang" translate="no" value={lang} onChange={(e) => setLang(e.target.value)}>
+            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </>}
+        {page === "Profile" && (user
+          ? <><p>Logged in as <span translate="no">{user.email}</span></p><div className="row"><button onClick={() => changeUser(null)}>Log out</button></div></>
+          : <><p>You are using BriefReady as a guest.</p><div className="row"><button onClick={() => setPage("Account")}>Log in</button></div></>)}
+        {page === "Stats" && (user
+          ? <><p className="muted">From your latest 20 saved projects.</p><ul><li>Projects saved: {history.length}</li>{["Success", "Partial success", "Failure"].map((o) => <li key={o}><span>{o}</span>: {history.filter((h) => h.outcome === o).length}</li>)}</ul></>
+          : <p>Log in to see your statistics.</p>)}
+        {page === "Help" && <>
+          <ol><li>Paste the client request and press Analyse request.</li><li>Send the questions to your client.</li><li>Paste the reply to update the results.</li><li>Save the outcome so the AI learns for next time.</li></ol>
+          <h3>Contact support</h3>
+          {SUPPORT_EMAIL ? <p><a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Email support</a></p> : <p className="muted">Support email not added yet.</p>}
+        </>}
+        {page === "About" && <p>BriefReady turns a vague client request into a clear project brief, a checklist and questions for the client. It can also use your past project lessons to suggest an approach.</p>}
+      </section>}
 
     </main>
   );
