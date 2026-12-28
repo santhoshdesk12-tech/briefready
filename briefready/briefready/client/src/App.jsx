@@ -175,7 +175,6 @@ function Insights({ history }) {
   const at = (i, r) => { const a = (Math.PI * 2 * i) / 5 - Math.PI / 2; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; };
   const size = ([, v]) => Math.max(v, 6) * R / 100;
   const shape = (radius) => axes.map((x, i) => at(i, radius(x)).join(",")).join(" ");
-  const weakest = axes.reduce((a, b) => (b[1] < a[1] ? b : a));
   return <>
     <div className="stats">
       <svg viewBox="0 0 520 440" role="img" aria-label={axes.map(([n, v]) => `${n} ${v}%`).join(", ")} style={{ width: "100%", maxWidth: 580, justifySelf: "center", fontFamily: "inherit" }}>
@@ -211,8 +210,6 @@ function Insights({ history }) {
       </ul>
       <p style={{ margin: "8px 0 0" }}>To raise Lessons and Detail, fill in Lessons learned in the Outcome tab when you save a project.</p>
     </div>
-    <h3>Your next move</h3>
-    <blockquote>{weakest[2]}</blockquote>
     <h3>Lesson Wall</h3>
     {!lessons.length && <p className="muted">Your lessons will appear here.</p>}
     <div className="wall">
