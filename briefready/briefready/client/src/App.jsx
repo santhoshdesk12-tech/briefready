@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Dashboard from "./Dashboard.jsx";
 import Account from "./Account.jsx";
 
@@ -31,11 +31,108 @@ const score = (r) => r.requirements.length ? Math.round(100 * r.requirements.red
 function Highlight({ text, quote }) {
   const words = quote.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const m = quote && text.match(new RegExp(words.join("\\s+"), "i"));
-  if (!m) return <blockquote>{text}</blockquote>;
-  return <blockquote>{text.slice(0, m.index)}<mark>{m[0]}</mark>{text.slice(m.index + m[0].length)}</blockquote>;
+  if (!m) return <blockquote translate="no">{text}</blockquote>;
+  return <blockquote translate="no">{text.slice(0, m.index)}<mark>{m[0]}</mark>{text.slice(m.index + m[0].length)}</blockquote>;
+}
+
+// Put your real support address here.
+const SUPPORT_EMAIL = "";
+const LANGUAGES = [["en", "English"], ["ta", "தமிழ்"], ["hi", "हिन्दी"], ["te", "తెలుగు"], ["ml", "മലയാളം"], ["kn", "ಕನ್ನಡ"], ["bn", "বাংলা"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["pt", "Português"], ["ru", "Русский"], ["ar", "العربية"], ["zh", "中文"], ["ja", "日本語"], ["ko", "한국어"], ["id", "Bahasa Indonesia"]];
+const ATTRS = ["placeholder", "aria-label", "title"];
+const originals = new WeakMap();
+
+// Translates the text on screen, and puts English back when English is chosen.
+function useTranslation(lang) {
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    let cache = {}, timer, busy = false, stopped = false;
+    const failed = new Set();
+    try { cache = JSON.parse(localStorage.getItem(`tr-${lang}`)) || {}; } catch {}
+
+    function apply() {
+      const pending = new Set();
+      const swap = (owner, field, current, write) => {
+        const all = originals.get(owner) || {};
+        let rec = all[field];
+        if (!rec || current !== rec.out) rec = { src: current, out: current };
+        const key = rec.src.trim();
+        let out = rec.src;
+        if (lang !== "en" && /[A-Za-z]{2}/.test(key) && key.length <= 600) {
+          if (cache[key]) out = rec.src.replace(key, () => cache[key]);
+          else if (!failed.has(key)) pending.add(key);
+        }
+        all[field] = { src: rec.src, out };
+        originals.set(owner, all);
+        if (out !== current) write(out);
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const node = n;
+        if (!node.parentElement.closest('[translate="no"], textarea, script, style')) swap(node, "text", node.nodeValue, (v) => { node.nodeValue = v; });
+      }
+      for (const el of document.body.querySelectorAll("[placeholder], [aria-label], [title]"))
+        for (const a of ATTRS) if (el.hasAttribute(a)) swap(el, a, el.getAttribute(a), (v) => el.setAttribute(a, v));
+      return [...pending];
+    }
+
+    async function run() {
+      const texts = apply().slice(0, 60);
+      if (!texts.length || busy) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/translate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang, texts }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error();
+        texts.forEach((t, i) => { cache[t] = d.texts[i]; });
+        try { localStorage.setItem(`tr-${lang}`, JSON.stringify(cache)); } catch {}
+      } catch { texts.forEach((t) => failed.add(t)); }
+      busy = false;
+      if (!stopped) run();
+    }
+
+    run();
+    const watch = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 150); });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    return () => { stopped = true; clearTimeout(timer); watch.disconnect(); };
+  }, [lang]);
+}
+
+function ProfileMenu({ user, onLogin, onLogout, lang, setLang }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    const close = (e) => { if (e.key === "Escape" || (e.type === "pointerdown" && !box.current.contains(e.target))) setOpen(false); };
+    addEventListener("pointerdown", close);
+    addEventListener("keydown", close);
+    return () => { removeEventListener("pointerdown", close); removeEventListener("keydown", close); };
+  }, []);
+  return (
+    <div className="profile" ref={box}>
+      <button type="button" className="avatar" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+      </button>
+      {open && (
+        <div className="menu">
+          <strong>Account</strong>
+          {user && <span translate="no">{user.email}</span>}
+          <button type="button" onClick={() => { setOpen(false); user ? onLogout() : onLogin(); }}>{user ? "Log out" : "Log in"}</button>
+          <strong>Contact support</strong>
+          {SUPPORT_EMAIL ? <a href={`mailto:${SUPPORT_EMAIL}?subject=BriefReady%20support`}>Email support</a> : <span>Support email not added yet.</span>}
+          <label htmlFor="lang">Language</label>
+          <select id="lang" translate="no" value={lang} onChange={(e) => setLang(e.target.value)}>
+            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function App() {
+  const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
+  useEffect(() => { try { localStorage.setItem("lang", lang); } catch {} }, [lang]);
+  useTranslation(lang);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
   const [brief, setBrief] = useState("");
@@ -108,8 +205,12 @@ export default function App() {
   const risks = result ? ["Missing", "Unclear"].flatMap((s) => result.requirements.filter((r) => r.status === s)).slice(0, 3) : [];
   const pct = result ? score(result) : 0;
 
+  const changeUser = (u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } };
+  const menu = <ProfileMenu user={user} lang={lang} setLang={setLang} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
+
   if (!user && !guest) return (
     <main className="auth">
+      {menu}
       <header>
         <h1>BriefReady</h1>
         <p>Turn a vague client request into a clear project brief.</p>
@@ -121,6 +222,7 @@ export default function App() {
   return (
     <main>
       <header>
+        {menu}
         <h1>BriefReady</h1>
         <p>Take a vague client request all the way to ready to start.</p>
         <ol className="steps">
@@ -132,7 +234,7 @@ export default function App() {
       </header>
 
       <nav className="row" aria-label="Pages">
-        {["Review", "Dashboard", "Account"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" && user ? ` (${history.length})` : ""}{n === "Account" && !user ? " / Log in" : ""}</button>)}
+        {["Review", "Dashboard"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" && user ? ` (${history.length})` : ""}</button>)}
       </nav>
 
       {saved && page === "Review" && !result && (
@@ -143,7 +245,7 @@ export default function App() {
         </section>
       )}
 
-      {page === "Account" ? <Account user={user} onUser={(u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } }} /> : page === "Review" ? <div className="work">
+      {page === "Account" ? <Account user={user} onUser={changeUser} /> : page === "Review" ? <div className="work">
         <div>
           <section>
             <label htmlFor="msg">Client message</label>
@@ -188,7 +290,7 @@ export default function App() {
                         <article key={i} className={`req ${s}`}>
                           <strong>{r.name}</strong> <span className="muted">{r.category}</span>
                           <p>{r.reason}</p>
-                          {r.evidence ? <button className="quote" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
+                          {r.evidence ? <button className="quote" translate="no" onClick={() => setQuote(r.evidence)}>“{r.evidence}”</button> : <p className="muted">No supporting phrase in the message.</p>}
                         </article>
                       ))}
                     </div>
@@ -205,7 +307,7 @@ export default function App() {
 
             {tab === "Ask client" && <>
               <h3>Message to send</h3>
-              <blockquote>{note}</blockquote>
+              <blockquote translate="no">{note}</blockquote>
               <div className="row">
                 <button onClick={() => navigator.clipboard.writeText(note).then(() => setError("")).catch(() => setError("Select the text and copy it manually."))}>Copy message</button>
                 <a href={`https://wa.me/?text=${encodeURIComponent(note)}`} target="_blank" rel="noreferrer">Open in WhatsApp</a>
@@ -245,7 +347,7 @@ export default function App() {
                 <input id="t" value={fb.title} onChange={(e) => setFb({ ...fb, title: e.target.value })} />
                 <label htmlFor="o">Outcome</label>
                 <select id="o" value={fb.outcome} onChange={(e) => setFb({ ...fb, outcome: e.target.value })}>
-                  <option>Success</option><option>Partial success</option><option>Failure</option>
+                  <option value="Success">Success</option><option value="Partial success">Partial success</option><option value="Failure">Failure</option>
                 </select>
                 <label htmlFor="l">Lessons learned</label>
                 <textarea id="l" rows={3} value={fb.lessons} onChange={(e) => setFb({ ...fb, lessons: e.target.value })} />
