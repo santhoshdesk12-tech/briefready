@@ -98,7 +98,7 @@ function useTranslation(lang) {
   }, [lang]);
 }
 
-function ProfileMenu({ user, onLogin, onLogout, lang, setLang }) {
+function ProfileMenu({ user, onLogin, onLogout, onNavigate, projectCount, lang, setLang }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -114,6 +114,10 @@ function ProfileMenu({ user, onLogin, onLogout, lang, setLang }) {
       </button>
       {open && (
         <div className="menu">
+          {onNavigate && <>
+            <button type="button" className="ghost" onClick={() => { setOpen(false); onNavigate("Review"); }}>Dashboard</button>
+            <button type="button" className="ghost" onClick={() => { setOpen(false); onNavigate("Dashboard"); }}>Projects{user ? ` (${projectCount})` : ""}</button>
+          </>}
           <strong>Account</strong>
           {user && <span translate="no">{user.email}</span>}
           <button type="button" onClick={() => { setOpen(false); user ? onLogout() : onLogin(); }}>{user ? "Log out" : "Log in"}</button>
@@ -206,7 +210,7 @@ export default function App() {
   const pct = result ? score(result) : 0;
 
   const changeUser = (u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } };
-  const menu = <ProfileMenu user={user} lang={lang} setLang={setLang} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
+  const menu = <ProfileMenu projectCount={history.length} onNavigate={user || guest ? (p) => { setPage(p); loadHistory(); } : null} user={user} lang={lang} setLang={setLang} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
 
   if (!user && !guest) return (
     <main className="auth">
@@ -233,9 +237,7 @@ export default function App() {
         </ol>
       </header>
 
-      <nav className="row" aria-label="Pages">
-        {["Review", "Dashboard"].map((n) => <button key={n} className={n === page ? "" : "ghost"} onClick={() => { setPage(n); loadHistory(); }}>{n}{n === "Dashboard" && user ? ` (${history.length})` : ""}</button>)}
-      </nav>
+      {page !== "Review" && <div className="row"><button className="ghost" onClick={() => setPage("Review")}>← Back to dashboard</button></div>}
 
       {saved && page === "Review" && !result && (
         <section>
