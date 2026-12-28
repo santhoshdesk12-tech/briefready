@@ -203,6 +203,14 @@ function Insights({ history }) {
         <p className="muted">From your latest {total} saved projects. Success: {count("Success")}, Partial: {count("Partial success")}, Failure: {count("Failure")}.</p>
       </div>
     </div>
+    <div style={{ color: "#c9c2e8", margin: "20px 0" }}>
+      <h3 style={{ margin: "0 0 8px" }}>How to read this graph</h3>
+      <p style={{ margin: "0 0 8px" }}>Each corner is a score from 0 to 100%. The further the point is from the centre, the better.</p>
+      <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+        {[["Success", "Saved projects that ended in success."], ["Clarity", "Checklist items in your saved briefs that the client confirmed."], ["Lessons", "Saved projects where you wrote what you learned."], ["Detail", "Of those lessons, the ones with 8 words or more."], ["Experience", "How many projects you have saved. 20 gives 100%."]].map(([n, d]) => <li key={n}><b>{n}</b>: <span>{d}</span></li>)}
+      </ul>
+      <p style={{ margin: "8px 0 0" }}>To raise Lessons and Detail, fill in Lessons learned in the Outcome tab when you save a project.</p>
+    </div>
     <h3>Your next move</h3>
     <blockquote>{weakest[2]}</blockquote>
     <h3>Lesson Wall</h3>
