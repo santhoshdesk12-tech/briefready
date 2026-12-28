@@ -224,3 +224,13 @@ main .profile .menu button.item:hover, main .profile .menu button.item.on { back
 main .profile .menu button.logout { background: transparent; color: #c9bbff; border: 1px solid #8b7cf6; flex: none; }
 main label.tick { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
 main label.tick input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; }
+
+/* Pentagon analysis and Lesson Wall */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; align-items: center; }
+.stats svg { width: 100%; max-width: 460px; justify-self: center; }
+.stats .ring { fill: none; stroke: #2f2a5c; }
+.stats .area { fill: rgba(139,124,246,.4); stroke: #a78bfa; stroke-width: 2.5; }
+.stats text { fill: currentColor; font-size: 13px; dominant-baseline: middle; }
+.score { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 12px; }
+.score progress { grid-column: 1 / -1; width: 100%; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; }
