@@ -507,7 +507,13 @@ export default function App() {
             </div>
           </div>
         </>}
-        {page === "About" && <p>BriefReady turns a vague client request into a clear project brief, a checklist and questions for the client. It can also use your past project lessons to suggest an approach.</p>}
+        {page === "About" && <>
+          {["BriefReady turns a vague client request into a clear project brief.", "It shows what is confirmed, what is unclear and what is still missing.", "It prepares a checklist and polite questions that you can send to your client.", "It can also use your past project lessons to suggest a better approach."].map((line) => <p key={line} style={{ margin: "4px 0" }}>{line}</p>)}
+          <h3>Note: how to use it</h3>
+          <p>Paste the client’s message and press Analyse request. Send the questions to your client, then paste the reply to update the results. When the project ends, save the outcome and what you learned.</p>
+          <h3>Who it is useful for</h3>
+          <p>Freelancers, web and app developers, designers, small agencies and students who take on client projects.</p>
+        </>}
       </section>}
 
     </main>
