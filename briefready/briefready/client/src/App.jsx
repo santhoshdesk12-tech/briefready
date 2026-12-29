@@ -199,6 +199,53 @@ function PhotoEditor({ busy, onSave }) {
   </div>;
 }
 
+function ForgotPassword({ user, onDone, onBack }) {
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function post(path, body) {
+    setBusy(true); setError("");
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${user.token}` }, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      return d;
+    } catch (e) { setError(e.message || "Something went wrong. Try again."); }
+    finally { setBusy(false); }
+  }
+  const send = async () => { if (await post("/api/reset/send", {})) setSent(true); };
+
+  return (
+    <form onSubmit={async (e) => {
+      e.preventDefault();
+      if (!sent) return send();
+      if (next !== again) return setError("The new passwords do not match.");
+      const d = await post("/api/reset/confirm", { code, next });
+      if (d) onDone(d.token);
+    }}>
+      {!sent ? <p>We will email a one-time code to <b translate="no">{user.email}</b>.</p> : <>
+        <p role="status">Code sent. Check your inbox and spam folder.</p>
+        <label htmlFor="otp">Code from the email</label>
+        <input id="otp" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+        <label htmlFor="rp1">New password</label>
+        <input id="rp1" type="password" autoComplete="new-password" required minLength={6} value={next} onChange={(e) => setNext(e.target.value)} />
+        <label htmlFor="rp2">New password again</label>
+        <input id="rp2" type="password" autoComplete="new-password" required minLength={6} value={again} onChange={(e) => setAgain(e.target.value)} />
+      </>}
+      {error && <p role="alert" className="err">{error}</p>}
+      <div className="row">
+        <button type="submit" disabled={busy}>{sent ? "Set new password" : "Send code"}</button>
+        {sent && <button type="button" className="ghost" disabled={busy} onClick={send}>Send again</button>}
+        <button type="button" className="ghost" onClick={onBack}>Back</button>
+      </div>
+    </form>
+  );
+}
+
 function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpired }) {
   const [name, setName] = useState(user.name || "");
   const [pw, setPw] = useState({ current: "", next: "", again: "" });
@@ -207,6 +254,7 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
   const [sure, setSure] = useState("");
   const [msg, setMsg] = useState({});
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   async function send(part, path, method, body, done) {
     setBusy(true); setMsg({});
@@ -233,14 +281,17 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
     </Section>
 
     <Section title="Change password">
-    <form onSubmit={(e) => { e.preventDefault(); if (pw.next !== pw.again) return setMsg({ part: "pw", text: "The new passwords do not match.", bad: true }); send("pw", "/api/password", "POST", pw, () => { setPw({ current: "", next: "", again: "" }); return "Password changed."; }); }}>
+    {forgot
+      ? <ForgotPassword user={user} onBack={() => setForgot(false)} onDone={(token) => { setForgot(false); onUpdate({ token }); setMsg({ part: "pw", text: "Password changed." }); }} />
+      : <form onSubmit={(e) => { e.preventDefault(); if (pw.next !== pw.again) return setMsg({ part: "pw", text: "The new passwords do not match.", bad: true }); send("pw", "/api/password", "POST", pw, () => { setPw({ current: "", next: "", again: "" }); return "Password changed."; }); }}>
       {[["current", "Current password", "current-password"], ["next", "New password", "new-password"], ["again", "New password again", "new-password"]].map(([k, label, auto]) => <div key={k}>
         <label htmlFor={`pw-${k}`}>{label}</label>
         <input id={`pw-${k}`} type="password" autoComplete={auto} required minLength={k === "current" ? 1 : 6} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} />
+        {k === "current" && <button type="button" onClick={() => { setForgot(true); setMsg({}); }} style={{ background: "none", border: 0, boxShadow: "none", padding: 0, margin: "8px 0", minWidth: 0, color: "#b9a8ff", textDecoration: "underline" }}>Forgot password?</button>}
       </div>)}
       <div className="row"><button type="submit" disabled={busy}>Change password</button></div>
       {note("pw")}
-    </form>
+    </form>}
     </Section>
 
     <Section title="Change email address">
