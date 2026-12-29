@@ -463,7 +463,7 @@ function LanguagePicker({ lang, setLang }) {
     <Section title={<><span>Language</span>: <span translate="no">{current}</span></>}>
       <input type="search" aria-label="Search language" placeholder="Search language" value={find} onChange={(e) => setFind(e.target.value)} />
       {!shown.length && <p className="muted">No language found.</p>}
-      <div role="group" aria-label="Languages" translate="no">
+      <div role="group" aria-label="Languages" translate="no" style={{ maxHeight: 280, overflowY: "auto", marginTop: 8 }}>
         {shown.map(([code, name]) => (
           <button type="button" key={code} aria-pressed={code === lang} onClick={(e) => { setLang(code); setFind(""); e.currentTarget.closest("details").open = false; }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 16px", boxShadow: "none" }}>{name}</button>
         ))}
