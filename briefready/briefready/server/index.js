@@ -310,6 +310,27 @@ app.post("/api/email", account(async (req, res, user) => {
   res.json({ email: d.email, pending: d.email !== email.data.toLowerCase() });
 }));
 
+// Forgot password: email a one-time code, then set a new password with it.
+app.post("/api/reset/send", account(async (_req, res, user) => {
+  const r = await fetch(`${URL_}/auth/v1/recover`, { method: "POST", headers: { apikey: ANON, "content-type": "application/json" }, body: JSON.stringify({ email: user.email }) });
+  if (!r.ok) {
+    console.error("recover " + r.status + " " + (await r.text()));
+    return res.status(400).json({ error: r.status === 429 ? "Please wait a minute before asking for another code." : "The code could not be sent. Try again later." });
+  }
+  res.json({ ok: true });
+}));
+
+app.post("/api/reset/confirm", account(async (req, res, user) => {
+  const code = String(req.body?.code || "").trim(), next = String(req.body?.next || "");
+  if (!/^\d{6,10}$/.test(code)) return res.status(400).json({ error: "Enter the code from your email." });
+  if (next.length < 6 || next.length > 72) return res.status(400).json({ error: "The new password needs 6 to 72 characters." });
+  const v = await fetch(`${URL_}/auth/v1/verify`, { method: "POST", headers: { apikey: ANON, "content-type": "application/json" }, body: JSON.stringify({ type: "recovery", email: user.email, token: code }) });
+  const session = await v.json();
+  if (!v.ok || !session.access_token) return res.status(400).json({ error: "That code is wrong or has expired." });
+  await updateUser({ headers: { authorization: `Bearer ${session.access_token}` } }, { password: next });
+  res.json({ token: session.access_token });
+}));
+
 async function removeProjects(id) {
   const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${id}`, { method: "DELETE", headers: db });
   if (!r.ok) throw new Error("delete projects " + r.status);
