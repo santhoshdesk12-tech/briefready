@@ -246,6 +246,89 @@ app.post("/api/translate", async (req, res) => {
   }
 });
 
+// ---- Account settings ----
+const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` };
+const asUser = (req) => ({ apikey: ANON, Authorization: req.headers.authorization || "", "content-type": "application/json" });
+const profileOf = (u) => ({ email: u.email, name: u.user_metadata?.name || "", avatar: u.user_metadata?.avatar || "" });
+
+async function passwordOk(email, password) {
+  const r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "content-type": "application/json" }, body: JSON.stringify({ email, password: String(password || "") }) });
+  return r.ok;
+}
+async function updateUser(req, body) {
+  const r = await fetch(`${URL_}/auth/v1/user`, { method: "PUT", headers: asUser(req), body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) throw Object.assign(new Error(d.msg || d.error_description || "Could not update your account."), { shown: true });
+  return d;
+}
+// Every account route needs a valid login.
+function account(handler) {
+  return async (req, res) => {
+    try {
+      if (!URL_ || !req.headers.authorization) return res.status(401).json({ error: "Log in first." });
+      const r = await fetch(`${URL_}/auth/v1/user`, { headers: asUser(req) });
+      if (!r.ok) return res.status(401).json({ error: "Your session ended. Log in again." });
+      await handler(req, res, await r.json());
+    } catch (e) {
+      console.error(e.message);
+      res.status(e.shown ? 400 : 502).json({ error: e.shown ? e.message : "Something went wrong. Try again." });
+    }
+  };
+}
+const wrong = (res) => res.status(400).json({ error: "Your current password is not correct." });
+
+app.get("/api/me", account(async (_req, res, user) => res.json(profileOf(user))));
+
+app.post("/api/profile", account(async (req, res, user) => {
+  const p = z.object({ name: z.string().trim().max(60), photo: z.string().max(80000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(), removePhoto: z.boolean().optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Use a shorter name or a smaller picture." });
+  const data = { name: p.data.name };
+  if (p.data.removePhoto) data.avatar = "";
+  if (p.data.photo) {
+    // Fails harmlessly if the bucket already exists.
+    await fetch(`${URL_}/storage/v1/bucket`, { method: "POST", headers: { ...admin, "content-type": "application/json" }, body: JSON.stringify({ id: "avatars", name: "avatars", public: true }) });
+    const up = await fetch(`${URL_}/storage/v1/object/avatars/${user.id}.jpg`, { method: "POST", headers: { ...admin, "content-type": "image/jpeg", "x-upsert": "true" }, body: Buffer.from(p.data.photo.split(",")[1], "base64") });
+    if (!up.ok) throw new Error("upload " + up.status + " " + (await up.text()));
+    data.avatar = `${URL_}/storage/v1/object/public/avatars/${user.id}.jpg?v=${Date.now()}`;
+  }
+  res.json(profileOf(await updateUser(req, { data })));
+}));
+
+app.post("/api/password", account(async (req, res, user) => {
+  const next = String(req.body?.next || "");
+  if (next.length < 6 || next.length > 72) return res.status(400).json({ error: "The new password needs 6 to 72 characters." });
+  if (!(await passwordOk(user.email, req.body?.current))) return wrong(res);
+  await updateUser(req, { password: next });
+  res.json({ ok: true });
+}));
+
+app.post("/api/email", account(async (req, res, user) => {
+  const email = z.string().trim().email().safeParse(req.body?.email);
+  if (!email.success) return res.status(400).json({ error: "Enter a valid email address." });
+  if (!(await passwordOk(user.email, req.body?.current))) return wrong(res);
+  const d = await updateUser(req, { email: email.data });
+  res.json({ email: d.email, pending: d.email !== email.data.toLowerCase() });
+}));
+
+async function removeProjects(id) {
+  const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${id}`, { method: "DELETE", headers: db });
+  if (!r.ok) throw new Error("delete projects " + r.status);
+}
+
+app.delete("/api/history", account(async (_req, res, user) => {
+  await removeProjects(user.id);
+  res.json({ ok: true });
+}));
+
+app.post("/api/account/delete", account(async (req, res, user) => {
+  if (!(await passwordOk(user.email, req.body?.current))) return wrong(res);
+  await removeProjects(user.id);
+  await fetch(`${URL_}/storage/v1/object/avatars/${user.id}.jpg`, { method: "DELETE", headers: admin });
+  const r = await fetch(`${URL_}/auth/v1/admin/users/${user.id}`, { method: "DELETE", headers: admin });
+  if (!r.ok) throw new Error("delete user " + r.status + " (SUPABASE_KEY must be the service_role key)");
+  res.json({ ok: true });
+}));
+
 // Small address for the keep-awake job.
 app.get("/ping", (_req, res) => res.send("ok"));
 
