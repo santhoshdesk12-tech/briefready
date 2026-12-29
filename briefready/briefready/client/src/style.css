@@ -230,3 +230,33 @@ main label.tick input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; 
 .score { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 12px; }
 .score progress { grid-column: 1 / -1; width: 100%; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+
+/* ===== 3D theme: pages after login only. Delete this block to undo. ===== */
+body:has(main:not(.auth)){background:radial-gradient(700px 420px at 12% 0,#3b2a9a66,transparent 70%),radial-gradient(600px 500px at 95% 35%,#0e7a9a44,transparent 70%),#090816;background-attachment:fixed}
+main:not(.auth) header{position:relative;z-index:5;background:linear-gradient(145deg,#32237c,#181338 55%,#10233f);border:1px solid #6d5ce0;box-shadow:inset 0 1px 0 #ffffff40,0 10px 0 #0e0a26,0 30px 50px #000a;margin-bottom:34px}
+main:not(.auth) h1{text-shadow:0 1px 0 #b7a8ff,0 2px 0 #7a68d8,0 3px 0 #4b3aa8,0 4px 0 #2d2170,0 10px 18px #0009}
+main:not(.auth) .steps{perspective:800px}
+main:not(.auth) .steps li{background:linear-gradient(160deg,#ffffff24,#ffffff0a);border:1px solid #ffffff26;box-shadow:0 6px 0 #0e0a2699,0 14px 20px #0006;transform:rotateX(10deg);transition:transform .25s,box-shadow .25s}
+main:not(.auth) .steps li:hover{transform:rotateX(0) translateY(-5px);box-shadow:0 10px 0 #0e0a2699,0 22px 28px #0008}
+main:not(.auth) .steps li:before{background:radial-gradient(circle at 32% 28%,#fff,#a78bfa 55%,#4c2fbf);box-shadow:0 3px 6px #0008}
+main:not(.auth) section{background:linear-gradient(165deg,#1d1a38,#121024 70%);border:1px solid #37306b;border-top-color:#7566d6;box-shadow:inset 0 1px 0 #ffffff14,0 8px 0 #0c0a1c,0 26px 40px #0008;margin-bottom:28px;transition:box-shadow .25s,border-color .25s}
+main:not(.auth) section:hover{border-color:#5a4cb8;border-top-color:#9d8cff;box-shadow:inset 0 1px 0 #ffffff14,0 8px 0 #0c0a1c,0 30px 50px #4c2fbf40}
+main:not(.auth) :is(textarea,input:not([type=checkbox],[type=range],[type=file]),select){background:#0c0a1b;border-color:#37306b;box-shadow:inset 0 4px 10px #000a,0 1px 0 #ffffff14}
+main:not(.auth) :is(textarea,input,select):focus{border-color:#a78bfa}
+main:not(.auth) button{background:linear-gradient(180deg,#b4a5ff,#7c5cf5);border-color:#a795ff;color:#0b0820;box-shadow:inset 0 1px 0 #ffffff80,0 5px 0 #3d2a9c,0 10px 18px #0007;transition:transform .12s,box-shadow .12s}
+main:not(.auth) button:hover:not(:disabled){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff80,0 7px 0 #3d2a9c,0 16px 24px #7c5cf555}
+main:not(.auth) button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #3d2a9c}
+main:not(.auth) button.ghost{background:linear-gradient(180deg,#2b2652,#1c1938);border-color:#4a4190;color:#eeeaff;box-shadow:inset 0 1px 0 #ffffff1f,0 5px 0 #0b0919,0 10px 16px #0006}
+main:not(.auth) button.quote{background:var(--u);color:var(--ud);border:0;box-shadow:0 4px 0 #0007}
+main:not(.auth) .row{row-gap:16px}
+main:not(.auth) .row a{padding:8px 16px;border-radius:999px;background:#1f1b40;border:1px solid #4a4190;box-shadow:0 4px 0 #0b0919;text-decoration:none}
+main:not(.auth) .req{background:linear-gradient(160deg,#211e40,#16142b);margin:12px 0;box-shadow:0 5px 0 #0b0919,0 12px 18px #0005;transition:transform .2s}
+main:not(.auth) .req:hover{transform:translateY(-3px)}
+main:not(.auth) .tag{box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 #0008}
+main:not(.auth) blockquote{background:#0c0a1b;box-shadow:inset 0 4px 10px #0009}
+main:not(.auth) progress{appearance:none;border:0;border-radius:99px;overflow:hidden;background:#0c0a1b;box-shadow:inset 0 3px 6px #000c}
+main:not(.auth) progress::-webkit-progress-bar{background:#0c0a1b}
+main:not(.auth) progress::-webkit-progress-value{background:linear-gradient(180deg,#c9bbff,#7c5cf5 55%,#4c2fbf);border-radius:99px}
+main:not(.auth) progress::-moz-progress-bar{background:linear-gradient(180deg,#c9bbff,#7c5cf5 55%,#4c2fbf);border-radius:99px}
+main:not(.auth) .setting summary{background:linear-gradient(180deg,#26224a,#19162f);box-shadow:0 5px 0 #0b0919}
+@media (prefers-reduced-motion:reduce){main:not(.auth) :is(.steps li,.steps li:hover,.req:hover,button:hover){transform:none!important}}
