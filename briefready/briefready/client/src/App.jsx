@@ -106,7 +106,110 @@ const ICONS = {
 const PAGES = { Review: "Dashboard", Dashboard: "My Projects", Checklists: "My Checklists", Settings: "Settings", Profile: "Profile", Stats: "Usage Stats", Help: "Help & Support", About: "About BriefReady" };
 const GROUPS = [["Review", "Dashboard", "Checklists", "Settings", "Profile"], ["Stats", "Help", "About"]];
 
-function ProfileMenu({ user, page, onLogin, onLogout, onNavigate }) {
+const readAccounts = () => { try { return JSON.parse(localStorage.getItem("accounts")) || []; } catch { return []; } };
+const writeAccounts = (list) => { try { localStorage.setItem("accounts", JSON.stringify(list)); } catch {} };
+const nameOf = (u) => (u ? u.name || u.email.split("@")[0] : "Guest");
+
+function Avatar({ user, size }) {
+  return user?.avatar
+    ? <img src={user.avatar} alt="" width={size} height={size} style={{ borderRadius: "50%", objectFit: "cover", display: "block", flex: "none" }} />
+    : <span translate="no" style={{ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", background: "#5b2be0", color: "#fff", fontWeight: 700, flex: "none" }}>{nameOf(user)[0].toUpperCase()}</span>;
+}
+
+// Crops the chosen picture to a small square JPEG before uploading.
+async function smallPhoto(file) {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 200;
+  canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 200, 200);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpired }) {
+  const [name, setName] = useState(user.name || "");
+  const [pw, setPw] = useState({ current: "", next: "", again: "" });
+  const [mail, setMail] = useState({ current: "", email: "" });
+  const [gone, setGone] = useState("");
+  const [sure, setSure] = useState("");
+  const [msg, setMsg] = useState({});
+  const [busy, setBusy] = useState(false);
+
+  async function send(part, path, method, body, done) {
+    setBusy(true); setMsg({});
+    try {
+      const r = await fetch(path, { method, headers: { "content-type": "application/json", authorization: `Bearer ${user.token}` }, body: body && JSON.stringify(body) });
+      const d = await r.json();
+      if (r.status === 401) return onExpired();
+      if (!r.ok) throw new Error(d.error);
+      setMsg({ part, text: done(d) });
+    } catch (e) { setMsg({ part, text: e.message || "Something went wrong. Try again.", bad: true }); }
+    finally { setBusy(false); }
+  }
+  const note = (part) => msg.part === part && <p role="status" className={msg.bad ? "err" : "muted"}>{msg.text}</p>;
+  const saveProfile = (extra) => send("profile", "/api/profile", "POST", { name: name.trim(), ...extra }, (d) => { onUpdate({ name: d.name, avatar: d.avatar }); return "Profile saved."; });
+  const box = { ...card, marginTop: 16 };
+
+  return <>
+    <div style={box}>
+      <h3 style={{ marginTop: 0 }}>Profile</h3>
+      <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+        <Avatar user={user} size={72} />
+        <div>
+          <label htmlFor="photo">Profile picture</label>
+          <input id="photo" type="file" accept="image/*" disabled={busy} onChange={async (e) => { const file = e.target.files[0]; e.target.value = ""; if (!file) return; try { saveProfile({ photo: await smallPhoto(file) }); } catch { setMsg({ part: "profile", text: "That picture could not be read.", bad: true }); } }} />
+        </div>
+      </div>
+      <label htmlFor="pname">Profile name</label>
+      <input id="pname" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+      <div className="row"><button disabled={busy} onClick={() => saveProfile()}>Save name</button>{user.avatar && <button className="ghost" disabled={busy} onClick={() => saveProfile({ removePhoto: true })}>Remove picture</button>}</div>
+      {note("profile")}
+    </div>
+
+    <form style={box} onSubmit={(e) => { e.preventDefault(); if (pw.next !== pw.again) return setMsg({ part: "pw", text: "The new passwords do not match.", bad: true }); send("pw", "/api/password", "POST", pw, () => { setPw({ current: "", next: "", again: "" }); return "Password changed."; }); }}>
+      <h3 style={{ marginTop: 0 }}>Change password</h3>
+      {[["current", "Current password", "current-password"], ["next", "New password", "new-password"], ["again", "New password again", "new-password"]].map(([k, label, auto]) => <div key={k}>
+        <label htmlFor={`pw-${k}`}>{label}</label>
+        <input id={`pw-${k}`} type="password" autoComplete={auto} required minLength={k === "current" ? 1 : 6} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} />
+      </div>)}
+      <div className="row"><button type="submit" disabled={busy}>Change password</button></div>
+      {note("pw")}
+    </form>
+
+    <form style={box} onSubmit={(e) => { e.preventDefault(); send("mail", "/api/email", "POST", mail, (d) => { if (d.pending) return "Check your inbox and confirm the change. Your old email works until then."; onUpdate({ email: d.email }); setMail({ current: "", email: "" }); return "Email changed."; }); }}>
+      <h3 style={{ marginTop: 0 }}>Change email address</h3>
+      <p className="muted">Current: <span translate="no">{user.email}</span></p>
+      <label htmlFor="newmail">New email address</label>
+      <input id="newmail" type="email" required value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value })} />
+      <label htmlFor="mailpw">Current password</label>
+      <input id="mailpw" type="password" autoComplete="current-password" required value={mail.current} onChange={(e) => setMail({ ...mail, current: e.target.value })} />
+      <div className="row"><button type="submit" disabled={busy}>Change email</button></div>
+      {note("mail")}
+    </form>
+
+    <div style={box}>
+      <h3 style={{ marginTop: 0 }}>Delete project history</h3>
+      <p>Removes all your saved projects and lessons. The AI will have nothing to learn from. This cannot be undone.</p>
+      <div className="row">
+        {sure === "history"
+          ? <><button disabled={busy} onClick={() => send("history", "/api/history", "DELETE", null, () => { setSure(""); onHistoryCleared(); return "Project history deleted."; })}>Yes, delete all projects</button><button className="ghost" onClick={() => setSure("")}>Cancel</button></>
+          : <button className="ghost" onClick={() => setSure("history")}>Delete project history</button>}
+      </div>
+      {note("history")}
+    </div>
+
+    <form style={{ ...box, borderColor: "#7f2a3a" }} onSubmit={(e) => { e.preventDefault(); send("gone", "/api/account/delete", "POST", { current: gone }, () => { onDeleted(); return "Account deleted."; }); }}>
+      <h3 style={{ marginTop: 0 }}>Delete account</h3>
+      <p>Permanently deletes your login, profile and saved projects. This cannot be undone.</p>
+      <label htmlFor="delpw">Type your password to confirm</label>
+      <input id="delpw" type="password" autoComplete="current-password" required value={gone} onChange={(e) => setGone(e.target.value)} />
+      <div className="row"><button type="submit" disabled={busy || !gone}>Delete my account</button></div>
+      {note("gone")}
+    </form>
+  </>;
+}
+
+function ProfileMenu({ user, page, others, notice, onSwitch, onAdd, onLogin, onLogout, onNavigate }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -115,17 +218,17 @@ function ProfileMenu({ user, page, onLogin, onLogout, onNavigate }) {
     addEventListener("keydown", close);
     return () => { removeEventListener("pointerdown", close); removeEventListener("keydown", close); };
   }, []);
-  const name = user ? user.email.split("@")[0] : "Guest";
+  const name = nameOf(user);
   const go = (p) => { setOpen(false); onNavigate(p); };
   return (
     <div className="profile" ref={box}>
       <button type="button" className="avatar" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span translate="no">{name[0].toUpperCase()}</span>
+        <Avatar user={user} size={40} />
       </button>
       {open && (
         <div className="menu">
           <div className="who">
-            <span className="initial" translate="no">{name[0].toUpperCase()}</span>
+            <Avatar user={user} size={48} />
             <div><strong translate={user ? "no" : "yes"}>{name}</strong>{user && <small translate="no">{user.email}</small>}</div>
           </div>
           {onNavigate && GROUPS.map((group, i) => <div className="group" key={i}>
@@ -134,6 +237,11 @@ function ProfileMenu({ user, page, onLogin, onLogout, onNavigate }) {
               {PAGES[p]}
             </button>)}
           </div>)}
+          {(user || others.length > 0) && <div className="group">
+            {others.map((a) => <button type="button" key={a.email} className="item" onClick={() => { setOpen(false); onSwitch(a); }}><Avatar user={a} size={28} /><span translate="no" style={{ overflowWrap: "anywhere" }}>{a.email}</span></button>)}
+            {user && <button type="button" className="item" onClick={() => { setOpen(false); onAdd(); }}>+ Add another account</button>}
+            {notice && <p role="status" className="muted">{notice}</p>}
+          </div>}
           <button type="button" className="logout" onClick={() => { setOpen(false); user ? onLogout() : onLogin(); }}>{user ? "Log out" : "Log in"}</button>
         </div>
       )}
@@ -268,11 +376,29 @@ export default function App() {
   const [approachError, setApproachError] = useState("");
 
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } });
-  const signIn = (u) => { setUser(u); setHistory([]); setFbMsg(""); setApproach(null); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
+  const [accounts, setAccounts] = useState(readAccounts);
+  const [notice, setNotice] = useState("");
+  const keep = (list) => { setAccounts(list); writeAccounts(list); };
+  const saveUser = (u) => { setUser(u); try { u ? localStorage.setItem("user", JSON.stringify(u)) : localStorage.removeItem("user"); } catch {} };
+  const signIn = (u) => {
+    saveUser(u); setHistory([]); setFbMsg(""); setApproach(null); setNotice("");
+    if (u) keep([u, ...readAccounts().filter((x) => x.email !== u.email)]);
+  };
+  const forget = (email) => keep(readAccounts().filter((x) => x.email !== email));
+  const updateUser = (changes) => {
+    const next = { ...user, ...changes };
+    saveUser(next);
+    keep([next, ...readAccounts().filter((x) => x.email !== user.email && x.email !== next.email)]);
+  };
+  // Fetch the saved name and picture after logging in.
+  useEffect(() => {
+    if (!user?.token) return;
+    fetch("/api/me", { headers: { authorization: `Bearer ${user.token}` } }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.email) updateUser(d); }).catch(() => {});
+  }, [user?.token]);
   const authHeader = user ? { authorization: `Bearer ${user.token}` } : {};
   const [guest, setGuest] = useState(false);
   const loadHistory = () => user && fetch("/api/history", { headers: authHeader }).then((r) => { if (r.status === 401) signIn(null); return r.ok ? r.json() : []; }).then(setHistory).catch(() => {});
-  useEffect(() => { loadHistory(); }, [user]);
+  useEffect(() => { loadHistory(); }, [user?.token]);
 
   function openSaved(h) {
     setMessage(h.original_message || ""); setBrief(h.brief || ""); setPage("Review");
@@ -325,8 +451,21 @@ export default function App() {
   const risks = result ? ["Missing", "Unclear"].flatMap((s) => result.requirements.filter((r) => r.status === s)).slice(0, 3) : [];
   const pct = result ? score(result) : 0;
 
-  const changeUser = (u) => { signIn(u); setPage("Review"); if (!u) { setGuest(false); setResult(null); setSaved(null); setMessage(""); setBrief(""); } };
-  const menu = <ProfileMenu user={user} page={page} onNavigate={user || guest ? (p) => { setPage(p); loadHistory(); } : null} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
+  const clearWork = () => { setResult(null); setSaved(null); setMessage(""); setBrief(""); setBefore(null); setFb({ title: "", outcome: "Success", lessons: "" }); };
+  const changeUser = (u) => {
+    if (!u && user) forget(user.email);
+    signIn(u); setPage("Review");
+    if (!u) { setGuest(false); clearWork(); }
+  };
+  async function switchTo(a) {
+    const r = await fetch("/api/me", { headers: { authorization: `Bearer ${a.token}` } }).catch(() => null);
+    if (r?.ok) { clearWork(); signIn(a); setPage("Review"); return; }
+    if (r?.status === 401) { forget(a.email); setNotice("That login ended. Log in to it again."); }
+    else setNotice("Could not switch. Try again.");
+  }
+  // Keeps the current account in the list and shows the login screen.
+  const addAccount = () => { clearWork(); signIn(null); setGuest(false); setPage("Review"); };
+  const menu = <ProfileMenu user={user} page={page} others={accounts.filter((a) => a.email !== user?.email)} notice={notice} onSwitch={switchTo} onAdd={addAccount} onNavigate={user || guest ? (p) => { setPage(p); loadHistory(); } : null} onLogout={() => changeUser(null)} onLogin={() => { if (guest) setPage("Account"); else document.querySelector("#em")?.focus(); }} />;
 
   if (!user && !guest) return (
     <main className="auth">
@@ -497,9 +636,12 @@ export default function App() {
         {page === "Settings" && <>
           <label htmlFor="lang">Language</label>
           <LanguagePicker lang={lang} setLang={setLang} />
+          {user
+            ? <AccountSettings key={user.email} user={user} onUpdate={updateUser} onHistoryCleared={() => setHistory([])} onDeleted={() => changeUser(null)} onExpired={() => changeUser(null)} />
+            : <p className="muted">Log in to manage your account.</p>}
         </>}
         {page === "Profile" && (user
-          ? <><p>Logged in as <span translate="no">{user.email}</span></p><div className="row"><button onClick={() => changeUser(null)}>Log out</button></div></>
+          ? <><div style={{ display: "flex", gap: 16, alignItems: "center" }}><Avatar user={user} size={72} /><strong translate="no">{nameOf(user)}</strong></div><p>Logged in as <span translate="no">{user.email}</span></p><div className="row"><button onClick={() => changeUser(null)}>Log out</button></div></>
           : <><p>You are using BriefReady as a guest.</p><div className="row"><button onClick={() => setPage("Account")}>Log in</button></div></>)}
         {page === "Stats" && (user ? <Insights history={history} /> : <p>Log in to see your statistics.</p>)}
         {page === "Help" && <>
