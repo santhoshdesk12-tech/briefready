@@ -116,14 +116,85 @@ function Avatar({ user, size }) {
     : <span translate="no" style={{ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", background: "#5b2be0", color: "#fff", fontWeight: 700, flex: "none" }}>{nameOf(user)[0].toUpperCase()}</span>;
 }
 
-// Crops the chosen picture to a small square JPEG before uploading.
-async function smallPhoto(file) {
-  const img = await createImageBitmap(file);
-  const side = Math.min(img.width, img.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 200;
-  canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 200, 200);
-  return canvas.toDataURL("image/jpeg", 0.8);
+// A settings row that opens when clicked. Only one stays open at a time.
+function Section({ title, danger, children }) {
+  return (
+    <details name="settings" style={{ ...card, padding: 0, marginTop: 12, borderColor: danger ? "#7f2a3a" : "#2f2a5c" }}>
+      <summary style={{ cursor: "pointer", padding: "16px 20px", fontWeight: 700 }}>{title}</summary>
+      <div style={{ padding: "0 20px 20px" }}>{children}</div>
+    </details>
+  );
+}
+
+// Choose or take a picture, then move and zoom it inside the circle before saving.
+function PhotoEditor({ busy, onSave }) {
+  const [img, setImg] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [stream, setStream] = useState(null);
+  const [problem, setProblem] = useState("");
+  const canvas = useRef(null), video = useRef(null), file = useRef(null), drag = useRef(null);
+  const SIZE = 240;
+
+  // Keeps the picture covering the whole circle.
+  const clamp = (p, z) => {
+    const scale = (SIZE / Math.min(img.width, img.height)) * z;
+    const mx = (img.width * scale - SIZE) / 2, my = (img.height * scale - SIZE) / 2;
+    return { x: Math.max(-mx, Math.min(mx, p.x)), y: Math.max(-my, Math.min(my, p.y)) };
+  };
+  useEffect(() => {
+    if (!img) return;
+    const scale = (SIZE / Math.min(img.width, img.height)) * zoom;
+    const w = img.width * scale, h = img.height * scale;
+    const c = canvas.current.getContext("2d");
+    c.clearRect(0, 0, SIZE, SIZE);
+    c.drawImage(img, (SIZE - w) / 2 + pos.x, (SIZE - h) / 2 + pos.y, w, h);
+  }, [img, zoom, pos]);
+  useEffect(() => {
+    if (stream && video.current) video.current.srcObject = stream;
+    return () => stream?.getTracks().forEach((t) => t.stop());
+  }, [stream]);
+
+  const use = (bitmap) => { setImg(bitmap); setZoom(1); setPos({ x: 0, y: 0 }); setProblem(""); };
+  const close = () => { setImg(null); setStream(null); };
+  async function openCamera() {
+    setProblem(""); setImg(null);
+    try { setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })); }
+    catch { setProblem("The camera could not be opened. Allow camera access, or choose a picture instead."); }
+  }
+  async function capture() {
+    const v = video.current;
+    if (!v.videoWidth) return;
+    const frame = document.createElement("canvas");
+    frame.width = v.videoWidth; frame.height = v.videoHeight;
+    frame.getContext("2d").drawImage(v, 0, 0);
+    use(await createImageBitmap(frame));
+    setStream(null);
+  }
+
+  return <div style={{ marginTop: 12 }}>
+    <div className="row">
+      <button type="button" className="ghost" disabled={busy} onClick={() => file.current.click()}>Choose picture</button>
+      <button type="button" className="ghost" disabled={busy} onClick={openCamera}>Take photo</button>
+    </div>
+    <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; setStream(null); try { use(await createImageBitmap(f)); } catch { setProblem("That picture could not be read."); } }} />
+    {problem && <p role="alert" className="err">{problem}</p>}
+    {stream && <div style={{ textAlign: "center" }}>
+      <video ref={video} autoPlay playsInline muted style={{ width: SIZE, height: SIZE, borderRadius: "50%", objectFit: "cover", border: "3px solid #a78bfa" }} />
+      <div className="row" style={{ justifyContent: "center" }}><button type="button" onClick={capture}>Capture</button><button type="button" className="ghost" onClick={close}>Cancel</button></div>
+    </div>}
+    {img && <div style={{ textAlign: "center" }}>
+      <p className="muted">Drag the picture to adjust it.</p>
+      <canvas ref={canvas} width={SIZE} height={SIZE} aria-label="Picture preview"
+        style={{ borderRadius: "50%", border: "3px solid #a78bfa", cursor: "grab", touchAction: "none", maxWidth: "100%" }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX - pos.x, y: e.clientY - pos.y }; }}
+        onPointerMove={(e) => { if (drag.current) setPos(clamp({ x: e.clientX - drag.current.x, y: e.clientY - drag.current.y }, zoom)); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
+      <label htmlFor="zoom">Zoom</label>
+      <input id="zoom" type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => { const z = Number(e.target.value); setZoom(z); setPos(clamp(pos, z)); }} style={{ width: "100%", maxWidth: 300 }} />
+      <div className="row" style={{ justifyContent: "center" }}><button type="button" disabled={busy} onClick={() => { onSave(canvas.current.toDataURL("image/jpeg", 0.85)); close(); }}>Save picture</button><button type="button" className="ghost" onClick={close}>Cancel</button></div>
+    </div>}
+  </div>;
 }
 
 function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpired }) {
@@ -148,26 +219,19 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
   }
   const note = (part) => msg.part === part && <p role="status" className={msg.bad ? "err" : "muted"}>{msg.text}</p>;
   const saveProfile = (extra) => send("profile", "/api/profile", "POST", { name: name.trim(), ...extra }, (d) => { onUpdate({ name: d.name, avatar: d.avatar }); return "Profile saved."; });
-  const box = { ...card, marginTop: 16 };
 
   return <>
-    <div style={box}>
-      <h3 style={{ marginTop: 0 }}>Profile</h3>
-      <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-        <Avatar user={user} size={72} />
-        <div>
-          <label htmlFor="photo">Profile picture</label>
-          <input id="photo" type="file" accept="image/*" disabled={busy} onChange={async (e) => { const file = e.target.files[0]; e.target.value = ""; if (!file) return; try { saveProfile({ photo: await smallPhoto(file) }); } catch { setMsg({ part: "profile", text: "That picture could not be read.", bad: true }); } }} />
-        </div>
-      </div>
+    <Section title="Profile">
+      <Avatar user={user} size={72} />
+      <PhotoEditor busy={busy} onSave={(photo) => saveProfile({ photo })} />
       <label htmlFor="pname">Profile name</label>
       <input id="pname" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
       <div className="row"><button disabled={busy} onClick={() => saveProfile()}>Save name</button>{user.avatar && <button className="ghost" disabled={busy} onClick={() => saveProfile({ removePhoto: true })}>Remove picture</button>}</div>
       {note("profile")}
-    </div>
+    </Section>
 
-    <form style={box} onSubmit={(e) => { e.preventDefault(); if (pw.next !== pw.again) return setMsg({ part: "pw", text: "The new passwords do not match.", bad: true }); send("pw", "/api/password", "POST", pw, () => { setPw({ current: "", next: "", again: "" }); return "Password changed."; }); }}>
-      <h3 style={{ marginTop: 0 }}>Change password</h3>
+    <Section title="Change password">
+    <form onSubmit={(e) => { e.preventDefault(); if (pw.next !== pw.again) return setMsg({ part: "pw", text: "The new passwords do not match.", bad: true }); send("pw", "/api/password", "POST", pw, () => { setPw({ current: "", next: "", again: "" }); return "Password changed."; }); }}>
       {[["current", "Current password", "current-password"], ["next", "New password", "new-password"], ["again", "New password again", "new-password"]].map(([k, label, auto]) => <div key={k}>
         <label htmlFor={`pw-${k}`}>{label}</label>
         <input id={`pw-${k}`} type="password" autoComplete={auto} required minLength={k === "current" ? 1 : 6} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} />
@@ -175,9 +239,10 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
       <div className="row"><button type="submit" disabled={busy}>Change password</button></div>
       {note("pw")}
     </form>
+    </Section>
 
-    <form style={box} onSubmit={(e) => { e.preventDefault(); send("mail", "/api/email", "POST", mail, (d) => { if (d.pending) return "Check your inbox and confirm the change. Your old email works until then."; onUpdate({ email: d.email }); setMail({ current: "", email: "" }); return "Email changed."; }); }}>
-      <h3 style={{ marginTop: 0 }}>Change email address</h3>
+    <Section title="Change email address">
+    <form onSubmit={(e) => { e.preventDefault(); send("mail", "/api/email", "POST", mail, (d) => { if (d.pending) return "Check your inbox and confirm the change. Your old email works until then."; onUpdate({ email: d.email }); setMail({ current: "", email: "" }); return "Email changed."; }); }}>
       <p className="muted">Current: <span translate="no">{user.email}</span></p>
       <label htmlFor="newmail">New email address</label>
       <input id="newmail" type="email" required value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value })} />
@@ -186,9 +251,9 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
       <div className="row"><button type="submit" disabled={busy}>Change email</button></div>
       {note("mail")}
     </form>
+    </Section>
 
-    <div style={box}>
-      <h3 style={{ marginTop: 0 }}>Delete project history</h3>
+    <Section title="Delete project history">
       <p>Removes all your saved projects and lessons. The AI will have nothing to learn from. This cannot be undone.</p>
       <div className="row">
         {sure === "history"
@@ -196,16 +261,17 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
           : <button className="ghost" onClick={() => setSure("history")}>Delete project history</button>}
       </div>
       {note("history")}
-    </div>
+    </Section>
 
-    <form style={{ ...box, borderColor: "#7f2a3a" }} onSubmit={(e) => { e.preventDefault(); send("gone", "/api/account/delete", "POST", { current: gone }, () => { onDeleted(); return "Account deleted."; }); }}>
-      <h3 style={{ marginTop: 0 }}>Delete account</h3>
+    <Section title="Delete account" danger>
+    <form onSubmit={(e) => { e.preventDefault(); send("gone", "/api/account/delete", "POST", { current: gone }, () => { onDeleted(); return "Account deleted."; }); }}>
       <p>Permanently deletes your login, profile and saved projects. This cannot be undone.</p>
       <label htmlFor="delpw">Type your password to confirm</label>
       <input id="delpw" type="password" autoComplete="current-password" required value={gone} onChange={(e) => setGone(e.target.value)} />
       <div className="row"><button type="submit" disabled={busy || !gone}>Delete my account</button></div>
       {note("gone")}
     </form>
+    </Section>
   </>;
 }
 
@@ -634,8 +700,7 @@ export default function App() {
         <h2>{PAGES[page]}</h2>
         {page === "Checklists" && <Checklists history={history} current={result} />}
         {page === "Settings" && <>
-          <label htmlFor="lang">Language</label>
-          <LanguagePicker lang={lang} setLang={setLang} />
+          <Section title="Language"><LanguagePicker lang={lang} setLang={setLang} /></Section>
           {user
             ? <AccountSettings key={user.email} user={user} onUpdate={updateUser} onHistoryCleared={() => setHistory([])} onDeleted={() => changeUser(null)} onExpired={() => changeUser(null)} />
             : <p className="muted">Log in to manage your account.</p>}
