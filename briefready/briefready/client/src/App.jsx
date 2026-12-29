@@ -472,69 +472,19 @@ function LanguagePicker({ lang, setLang }) {
   );
 }
 
-// Decoration only: wireframe cubes and atom drawn on a canvas. No state, no text.
+// Decoration only: rotating atom and cubes. No state, no text.
 function Scene3D() {
-  const spot = useRef(null), canvas = useRef(null);
-  useEffect(() => {
-    const c = canvas.current, g = c.getContext("2d");
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame, W, H;
-    const resize = () => {
-      const d = devicePixelRatio || 1;
-      W = innerWidth; H = innerHeight;
-      c.width = W * d; c.height = H * d;
-      g.setTransform(d, 0, 0, d, 0, 0);
-    };
-    const rot = ([x, y, z], ax, ay, az = 0) => {
-      [x, y] = [x * Math.cos(az) - y * Math.sin(az), x * Math.sin(az) + y * Math.cos(az)];
-      [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)];
-      [x, z] = [x * Math.cos(ay) + z * Math.sin(ay), -x * Math.sin(ay) + z * Math.cos(ay)];
-      return [x, y, z];
-    };
-    const flat = ([x, y, z], cx, cy) => { const k = 600 / (600 + z); return [cx + x * k, cy + y * k]; };
-    const line = (pts, color) => {
-      g.beginPath();
-      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.strokeStyle = color; g.stroke();
-    };
-    const V = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
-    const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-    // left, top (fractions of the screen), half size, speed
-    const CUBES = [[0.05, 0.18, 30, 1], [0.95, 0.14, 38, -0.7], [0.07, 0.62, 44, -0.6], [0.93, 0.56, 28, 1.3], [0.48, 0.9, 24, 0.9], [0.6, 0.12, 20, -1.1]];
-    const circle = (r, ax, ay, az) => Array.from({ length: 73 }, (_, i) => rot([r * Math.cos(i * Math.PI / 36), r * Math.sin(i * Math.PI / 36), 0], ax, ay, az));
-    const draw = (ms) => {
-      const t = still ? 2 : ms / 1000;
-      g.clearRect(0, 0, W, H);
-      g.lineWidth = 1.5;
-      const small = W < 620;
-      CUBES.slice(0, small ? 4 : 6).forEach(([x, y, size, speed], n) => {
-        const cy = y * H + Math.sin(t * 0.8 + n) * 14;
-        const p = V.map((v) => flat(rot(v.map((q) => q * size * (small ? 0.6 : 1)), t * 0.5 * speed + n, t * 0.7 * speed), x * W, cy));
-        E.forEach(([i, j]) => line([p[i], p[j]], n % 2 ? "#38e1ffaa" : "#a78bfacc"));
-      });
-      const box = spot.current.getBoundingClientRect();
-      const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-      const R = Math.min(110, box.width / 3), sway = Math.sin(t * 0.4) * 0.6;
-      for (let i = 0; i < 3; i++) {
-        line(circle(24, (i * Math.PI) / 3, t * 0.8, 0).map((p) => flat(p, cx, cy)), "#c9bbffcc");
-        const turn = (i * Math.PI) / 3;
-        line(circle(R, 1.26, sway, turn).map((p) => flat(p, cx, cy)), "#a78bfa99");
-        const a = t * (2 - i * 0.4) + i * 2;
-        const [ex, ey] = flat(rot([R * Math.cos(a), R * Math.sin(a), 0], 1.26, sway, turn), cx, cy);
-        g.beginPath(); g.arc(ex, ey, 6, 0, Math.PI * 2);
-        g.strokeStyle = "#38e1ff"; g.stroke();
-      }
-      frame = requestAnimationFrame(draw);
-    };
-    resize();
-    addEventListener("resize", resize);
-    frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); removeEventListener("resize", resize); };
-  }, []);
-  return <>
-    <div className="scene3d" ref={spot} aria-hidden="true" />
-    <canvas className="bg3d" ref={canvas} aria-hidden="true" />
-  </>;
+  const cube = (c) => <div className={`cube ${c}`}>{[1, 2, 3, 4, 5, 6].map((f) => <i key={f} />)}</div>;
+  return (
+    <div className="scene3d" aria-hidden="true">
+      {cube("c1")}{cube("c2")}
+      <div className="atom">
+        <span className="nucleus" />
+        {["o1", "o2", "o3"].map((o) => <div className={`orbit ${o}`} key={o}><div className="spin"><b /></div></div>)}
+      </div>
+      {cube("c3")}{cube("c4")}
+    </div>
+  );
 }
 
 export default function App() {
@@ -865,3 +815,4 @@ export default function App() {
     </main>
   );
 }
+
