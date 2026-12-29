@@ -230,3 +230,25 @@ main label.tick input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; 
 .score { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 12px; }
 .score progress { grid-column: 1 / -1; width: 100%; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+
+/* Post-login background layer for GhostFibers */
+body:has(main:not(.auth)) {
+  background: #06060b;
+}
+
+main:not(.auth) {
+  position: relative;
+  z-index: 1;
+}
+
+main:not(.auth) header {
+  background: linear-gradient(135deg, rgba(29, 24, 69, 0.78), rgba(18, 18, 23, 0.82) 60%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+main:not(.auth) section {
+  background: linear-gradient(180deg, rgba(21, 21, 27, 0.78), rgba(16, 16, 20, 0.84));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
