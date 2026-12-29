@@ -269,4 +269,3 @@ main:not(.auth) header .profile,main:not(.auth) header .profile .menu{z-index:20
 main:not(.auth) section{background:#17142ecc}
 main:not(.auth) .steps li,main:not(.auth) .steps li:hover{transform:none}
 @media (max-width:620px){.scene3d{height:200px}}
-
