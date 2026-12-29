@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import Dashboard from "./Dashboard.jsx";
 import Account from "./Account.jsx";
+import GhostFibers from "./GhostFibers";
 
 const EXAMPLE = "Build a modern website with login and payment. Finish ASAP.";
 const STATUSES = ["Confirmed", "Unclear", "Missing"];
@@ -596,11 +597,26 @@ export default function App() {
       </header>
       <Account user={null} onUser={(u) => { signIn(u); setPage("Review"); }} onSkip={() => setGuest(true)} />
     </main>
+    </>
   );
 
   return (
-    <main>
-      <header>
+    <>
+      <div style={{ position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: 0 }}>
+        <GhostFibers
+          glowColor="#8b5cf6"
+          layers={3}
+          twist={1.2}
+          threads={72}
+          fiberStyle="dots"
+          depthOfField={0.85}
+          hoverEffect="focus"
+          intro={true}
+          mouseInteraction={true}
+        />
+      </div>
+      <main style={{ position: "relative", zIndex: 1 }}>
+        <header>
         {menu}
         <h1>BriefReady</h1>
         <p>Take a vague client request all the way to ready to start.</p>
@@ -797,5 +813,6 @@ export default function App() {
       </section>}
 
     </main>
+    </>
   );
 }
