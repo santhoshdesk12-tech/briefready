@@ -234,7 +234,7 @@ main label.tick input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; 
 /* Post-login background layer for GhostFibers */
 body:has(main:not(.auth)) {
   background: #06060b;
-}
+} 
 
 main:not(.auth) {
   position: relative;
