@@ -246,7 +246,7 @@ function ForgotPassword({ user, onDone, onBack }) {
   );
 }
 
-function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpired }) {
+function AccountSettings({ user, history, onUpdate, onProjectDeleted, onDeleted, onExpired }) {
   const [name, setName] = useState(user.name || "");
   const [pw, setPw] = useState({ current: "", next: "", again: "" });
   const [mail, setMail] = useState({ current: "", email: "" });
@@ -306,13 +306,15 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
     </form>
     </Section>
 
-    <Section title="Delete saved projects">
-      <p>Removes your saved projects and their briefs. The AI still keeps your lessons and the client messages to learn from. This cannot be undone.</p>
-      <div className="row">
-        {sure === "history"
-          ? <><button disabled={busy} onClick={() => send("history", "/api/history", "DELETE", null, () => { setSure(""); onHistoryCleared(); return "Saved projects deleted."; })}>Yes, delete saved projects</button><button className="ghost" onClick={() => setSure("")}>Cancel</button></>
-          : <button className="ghost" onClick={() => setSure("history")}>Delete saved projects</button>}
-      </div>
+    <Section title="Delete project history">
+      <p>Choose the project to delete. Its brief and lessons are removed. This cannot be undone.</p>
+      {!history.length && <p className="muted">No saved projects.</p>}
+      {history.map((h) => <div className="row" key={h.id}>
+        <span translate="no">{h.title}</span>
+        {sure === h.id
+          ? <><button disabled={busy} onClick={() => send("history", `/api/history/${h.id}`, "DELETE", null, () => { setSure(""); onProjectDeleted(h.id); return "Project deleted."; })}>Yes, delete</button><button className="ghost" onClick={() => setSure("")}>Cancel</button></>
+          : <button className="ghost" onClick={() => setSure(h.id)}>Delete</button>}
+      </div>)}
       {note("history")}
     </Section>
 
@@ -750,7 +752,7 @@ export default function App() {
           <style>{".setting summary::-webkit-details-marker{display:none}.setting[open] .arrow{transform:rotate(180deg)}"}</style>
           <LanguagePicker lang={lang} setLang={setLang} />
           {user
-            ? <AccountSettings key={user.email} user={user} onUpdate={updateUser} onHistoryCleared={() => setHistory([])} onDeleted={() => changeUser(null)} onExpired={() => changeUser(null)} />
+            ? <AccountSettings key={user.email} user={user} onUpdate={updateUser} history={history} onProjectDeleted={(id) => { setHistory((list) => list.filter((h) => h.id !== id)); if (saved?.id === id) clearWork(); }} onDeleted={() => changeUser(null)} onExpired={() => changeUser(null)} />
             : <p className="muted">Log in to manage your account.</p>}
         </>}
         {page === "Profile" && (user
