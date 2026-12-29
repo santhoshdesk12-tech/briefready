@@ -306,12 +306,12 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
     </form>
     </Section>
 
-    <Section title="Delete project history">
-      <p>Removes all your saved projects and lessons. The AI will have nothing to learn from. This cannot be undone.</p>
+    <Section title="Delete saved projects">
+      <p>Removes your saved projects and their briefs. The AI still keeps your lessons and the client messages to learn from. This cannot be undone.</p>
       <div className="row">
         {sure === "history"
-          ? <><button disabled={busy} onClick={() => send("history", "/api/history", "DELETE", null, () => { setSure(""); onHistoryCleared(); return "Project history deleted."; })}>Yes, delete all projects</button><button className="ghost" onClick={() => setSure("")}>Cancel</button></>
-          : <button className="ghost" onClick={() => setSure("history")}>Delete project history</button>}
+          ? <><button disabled={busy} onClick={() => send("history", "/api/history", "DELETE", null, () => { setSure(""); onHistoryCleared(); return "Saved projects deleted."; })}>Yes, delete saved projects</button><button className="ghost" onClick={() => setSure("")}>Cancel</button></>
+          : <button className="ghost" onClick={() => setSure("history")}>Delete saved projects</button>}
       </div>
       {note("history")}
     </Section>
