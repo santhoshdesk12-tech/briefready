@@ -455,12 +455,17 @@ const card = { border: "1px solid #2f2a5c", borderRadius: 18, padding: 20, backg
 
 // The language row lists the choices directly underneath.
 function LanguagePicker({ lang, setLang }) {
+  const [find, setFind] = useState("");
+  const english = new Intl.DisplayNames(["en"], { type: "language" });
+  const shown = LANGUAGES.filter(([code, name]) => `${name} ${english.of(code)}`.toLowerCase().includes(find.trim().toLowerCase()));
   const current = LANGUAGES.find(([code]) => code === lang)?.[1] || "English";
   return (
     <Section title={<><span>Language</span>: <span translate="no">{current}</span></>}>
-      <div role="group" aria-label="Languages" translate="no" style={{ maxHeight: 280, overflowY: "auto" }}>
-        {LANGUAGES.map(([code, name]) => (
-          <button type="button" key={code} aria-pressed={code === lang} onClick={(e) => { setLang(code); e.currentTarget.closest("details").open = false; }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 16px", boxShadow: "none" }}>{name}</button>
+      <input type="search" aria-label="Search language" placeholder="Search language" value={find} onChange={(e) => setFind(e.target.value)} />
+      {!shown.length && <p className="muted">No language found.</p>}
+      <div role="group" aria-label="Languages" translate="no">
+        {shown.map(([code, name]) => (
+          <button type="button" key={code} aria-pressed={code === lang} onClick={(e) => { setLang(code); setFind(""); e.currentTarget.closest("details").open = false; }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 16px", boxShadow: "none" }}>{name}</button>
         ))}
       </div>
     </Section>
