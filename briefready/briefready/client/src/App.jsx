@@ -472,21 +472,6 @@ function LanguagePicker({ lang, setLang }) {
   );
 }
 
-// Decoration only: rotating atom and cubes. No state, no text.
-function Scene3D() {
-  const cube = (c) => <div className={`cube ${c}`}>{[1, 2, 3, 4, 5, 6].map((f) => <i key={f} />)}</div>;
-  return (
-    <div className="scene3d" aria-hidden="true">
-      {cube("c1")}{cube("c2")}
-      <div className="atom">
-        <span className="nucleus" />
-        {["o1", "o2", "o3"].map((o) => <div className={`orbit ${o}`} key={o}><div className="spin"><b /></div></div>)}
-      </div>
-      {cube("c3")}{cube("c4")}
-    </div>
-  );
-}
-
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
   useEffect(() => { try { localStorage.setItem("lang", lang); } catch {} }, [lang]);
@@ -619,7 +604,6 @@ export default function App() {
         {menu}
         <h1>BriefReady</h1>
         <p>Take a vague client request all the way to ready to start.</p>
-        <Scene3D />
         <ol className="steps">
           <li>Paste the request and see the gaps</li>
           <li>Send the questions to your client</li>
@@ -815,4 +799,3 @@ export default function App() {
     </main>
   );
 }
-
