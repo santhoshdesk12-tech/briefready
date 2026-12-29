@@ -150,7 +150,7 @@ app.get("/api/history", async (req, res) => {
   try {
     const id = await userId(req);
     if (!id) return res.status(401).json([]);
-    const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${id}&select=*&order=created_at.desc&limit=20`, { headers: db });
+    const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${id}&hidden=is.false&select=*&order=created_at.desc&limit=20`, { headers: db });
     res.status(r.ok ? 200 : 502).json(r.ok ? await r.json() : []);
   } catch { res.status(502).json([]); }
 });
@@ -337,7 +337,9 @@ async function removeProjects(id) {
 }
 
 app.delete("/api/history", account(async (_req, res, user) => {
-  await removeProjects(user.id);
+  // Hide saved projects and erase their briefs, but keep the lessons for the AI.
+  const r = await fetch(`${URL_}/rest/v1/projects?user_id=eq.${user.id}`, { method: "PATCH", headers: db, body: JSON.stringify({ hidden: true, brief: null }) });
+  if (!r.ok) throw new Error("hide projects " + r.status);
   res.json({ ok: true });
 }));
 
