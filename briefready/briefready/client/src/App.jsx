@@ -116,12 +116,14 @@ function Avatar({ user, size }) {
     : <span translate="no" style={{ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", background: "#5b2be0", color: "#fff", fontWeight: 700, flex: "none" }}>{nameOf(user)[0].toUpperCase()}</span>;
 }
 
-// A settings row that opens when clicked. Only one stays open at a time.
-function Section({ title, danger, children }) {
+// A settings row: a simple pill that opens downward. Only one stays open at a time.
+function Section({ title, children }) {
   return (
-    <details name="settings" style={{ ...card, padding: 0, marginTop: 12, borderColor: danger ? "#7f2a3a" : "#2f2a5c" }}>
-      <summary style={{ cursor: "pointer", padding: "16px 20px", fontWeight: 700 }}>{title}</summary>
-      <div style={{ padding: "0 20px 20px" }}>{children}</div>
+    <details name="settings" className="setting" style={{ marginTop: 12 }}>
+      <summary style={{ listStyle: "none", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, cursor: "pointer", padding: "18px 32px", border: "1px solid rgba(255,255,255,.14)", borderRadius: 999, fontWeight: 700 }}>
+        <span>{title}</span><span className="arrow" aria-hidden="true">▾</span>
+      </summary>
+      <div style={{ padding: "4px 16px 12px" }}>{children}</div>
     </details>
   );
 }
@@ -263,7 +265,7 @@ function AccountSettings({ user, onUpdate, onHistoryCleared, onDeleted, onExpire
       {note("history")}
     </Section>
 
-    <Section title="Delete account" danger>
+    <Section title="Delete account">
     <form onSubmit={(e) => { e.preventDefault(); send("gone", "/api/account/delete", "POST", { current: gone }, () => { onDeleted(); return "Account deleted."; }); }}>
       <p>Permanently deletes your login, profile and saved projects. This cannot be undone.</p>
       <label htmlFor="delpw">Type your password to confirm</label>
@@ -398,23 +400,17 @@ function Insights({ history }) {
 
 const card = { border: "1px solid #2f2a5c", borderRadius: 18, padding: 20, background: "#17152a" };
 
-// Own dropdown, because the browser decides which way a <select> opens.
+// The language row lists the choices directly underneath.
 function LanguagePicker({ lang, setLang }) {
-  const [open, setOpen] = useState(false);
   const current = LANGUAGES.find(([code]) => code === lang)?.[1] || "English";
   return (
-    <div translate="no" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <button type="button" id="lang" className="ghost" aria-expanded={open} onClick={() => setOpen(!open)} style={{ width: "100%", display: "flex", justifyContent: "space-between", margin: 0 }}>
-        <span>{current}</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div role="group" aria-label="Languages" style={{ maxHeight: 280, overflowY: "auto", marginTop: 8, border: "1px solid #2f2a5c", borderRadius: 16, background: "#121217", padding: 6 }}>
-          {LANGUAGES.map(([code, name]) => (
-            <button type="button" key={code} aria-pressed={code === lang} onClick={() => { setLang(code); setOpen(false); }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 14px", boxShadow: "none" }}>{name}</button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Section title={<><span>Language</span>: <span translate="no">{current}</span></>}>
+      <div role="group" aria-label="Languages" translate="no" style={{ maxHeight: 280, overflowY: "auto" }}>
+        {LANGUAGES.map(([code, name]) => (
+          <button type="button" key={code} aria-pressed={code === lang} onClick={(e) => { setLang(code); e.currentTarget.closest("details").open = false; }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 16px", boxShadow: "none" }}>{name}</button>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -700,7 +696,8 @@ export default function App() {
         <h2>{PAGES[page]}</h2>
         {page === "Checklists" && <Checklists history={history} current={result} />}
         {page === "Settings" && <>
-          <Section title="Language"><LanguagePicker lang={lang} setLang={setLang} /></Section>
+          <style>{".setting summary::-webkit-details-marker{display:none}.setting[open] .arrow{transform:rotate(180deg)}"}</style>
+          <LanguagePicker lang={lang} setLang={setLang} />
           {user
             ? <AccountSettings key={user.email} user={user} onUpdate={updateUser} onHistoryCleared={() => setHistory([])} onDeleted={() => changeUser(null)} onExpired={() => changeUser(null)} />
             : <p className="muted">Log in to manage your account.</p>}
