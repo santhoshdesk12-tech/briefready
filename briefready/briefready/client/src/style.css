@@ -248,7 +248,7 @@ main:not(.auth) button:hover:not(:disabled){transform:translateY(-2px);box-shado
 main:not(.auth) button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #3d2a9c}
 main:not(.auth) button.ghost{background:linear-gradient(180deg,#2b2652,#1c1938);border-color:#4a4190;color:#eeeaff;box-shadow:inset 0 1px 0 #ffffff1f,0 5px 0 #0b0919,0 10px 16px #0006}
 main:not(.auth) button.quote{background:var(--u);color:var(--ud);border:0;box-shadow:0 4px 0 #0007}
-main:not(.auth) .row{row-gap:16px} 
+main:not(.auth) .row{row-gap:16px}
 main:not(.auth) .row a{padding:8px 16px;border-radius:999px;background:#1f1b40;border:1px solid #4a4190;box-shadow:0 4px 0 #0b0919;text-decoration:none}
 main:not(.auth) .req{background:linear-gradient(160deg,#211e40,#16142b);margin:12px 0;box-shadow:0 5px 0 #0b0919,0 12px 18px #0005;transition:transform .2s}
 main:not(.auth) .req:hover{transform:translateY(-3px)}
@@ -261,11 +261,33 @@ main:not(.auth) progress::-moz-progress-bar{background:linear-gradient(180deg,#c
 main:not(.auth) .setting summary{background:linear-gradient(180deg,#26224a,#19162f);box-shadow:0 5px 0 #0b0919}
 @media (prefers-reduced-motion:reduce){main:not(.auth) :is(.steps li,.steps li:hover,.req:hover,button:hover){transform:none!important}}
 
-/* ===== Open 3D background: no box, outline shapes (pages after login) ===== */
-.bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.scene3d{height:240px;margin-top:8px}
-main:not(.auth) header{z-index:auto;background:none;border:0;box-shadow:none;padding-inline:0}
-main:not(.auth) header .profile,main:not(.auth) header .profile .menu{z-index:20}
-main:not(.auth) section{background:#17142ecc}
-main:not(.auth) .steps li,main:not(.auth) .steps li:hover{transform:none}
-@media (max-width:620px){.scene3d{height:200px}}
+/* ===== Rotating 3D atom and cubes (pages after login) ===== */
+.scene3d{position:relative;height:250px;margin:12px 0 0;display:flex;align-items:center;justify-content:space-evenly;perspective:900px;pointer-events:none}
+.atom{position:relative;width:200px;height:200px;flex:none;transform-style:preserve-3d;animation:sway 9s ease-in-out infinite alternate}
+.atom .nucleus{position:absolute;inset:74px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#b4a5ff 30%,#6d3df0 65%,#22105c);box-shadow:0 0 30px #8b7cff,0 0 70px #8b7cff88}
+.orbit,.orbit .spin{position:absolute;inset:0;transform-style:preserve-3d}
+.orbit.o1{transform:rotateZ(0deg) rotateX(72deg)}
+.orbit.o2{transform:rotateZ(60deg) rotateX(72deg)}
+.orbit.o3{transform:rotateZ(120deg) rotateX(72deg)}
+.orbit .spin{border:2px solid #a78bfa88;border-radius:50%;animation:spin 3s linear infinite}
+.orbit b{position:absolute;left:calc(50% - 8px);top:-9px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#38e1ff 55%,#0b6f8a);box-shadow:0 0 14px #38e1ff;animation:face 3s linear infinite}
+.o2 .spin,.o2 b{animation-duration:4s}
+.o3 .spin,.o3 b{animation-duration:5s}
+.cube{--s:56px;position:relative;width:var(--s);height:var(--s);flex:none;transform-style:preserve-3d;animation:tumble 10s linear infinite}
+.cube i{position:absolute;inset:0;border:1px solid #c9bbff;background:linear-gradient(135deg,#8b7cffaa,#38e1ff33);box-shadow:inset 0 0 18px #ffffff55}
+.cube i:nth-child(1){transform:translateZ(calc(var(--s)/2))}
+.cube i:nth-child(2){transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.cube i:nth-child(3){transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.cube i:nth-child(5){transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
+.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+.cube.c1{--s:42px;align-self:flex-start;margin-top:30px}
+.cube.c2{--s:64px;align-self:flex-end;margin-bottom:30px;animation-duration:14s;animation-direction:reverse}
+.cube.c3{--s:60px;align-self:flex-start;margin-top:36px;animation-duration:12s}
+.cube.c4{--s:36px;align-self:flex-end;margin-bottom:40px;animation-duration:8s;animation-direction:reverse}
+@keyframes spin{to{transform:rotateZ(360deg)}}
+@keyframes face{from{transform:rotateZ(0deg) rotateX(-72deg)}to{transform:rotateZ(-360deg) rotateX(-72deg)}}
+@keyframes tumble{from{transform:rotateX(0) rotateY(0)}to{transform:rotateX(360deg) rotateY(720deg)}}
+@keyframes sway{from{transform:rotateY(-25deg) rotateX(10deg)}to{transform:rotateY(25deg) rotateX(-10deg)}}
+@media (max-width:620px){.scene3d{height:210px}.cube.c1,.cube.c4{display:none}.cube{zoom:.7}}
+@media (prefers-reduced-motion:reduce){.scene3d *{animation:none!important}}
