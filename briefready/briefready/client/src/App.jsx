@@ -224,6 +224,26 @@ function Insights({ history }) {
 
 const card = { border: "1px solid #2f2a5c", borderRadius: 18, padding: 20, background: "#17152a" };
 
+// Own dropdown, because the browser decides which way a <select> opens.
+function LanguagePicker({ lang, setLang }) {
+  const [open, setOpen] = useState(false);
+  const current = LANGUAGES.find(([code]) => code === lang)?.[1] || "English";
+  return (
+    <div translate="no" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <button type="button" id="lang" className="ghost" aria-expanded={open} onClick={() => setOpen(!open)} style={{ width: "100%", display: "flex", justifyContent: "space-between", margin: 0 }}>
+        <span>{current}</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div role="group" aria-label="Languages" style={{ maxHeight: 280, overflowY: "auto", marginTop: 8, border: "1px solid #2f2a5c", borderRadius: 16, background: "#121217", padding: 6 }}>
+          {LANGUAGES.map(([code, name]) => (
+            <button type="button" key={code} aria-pressed={code === lang} onClick={() => { setLang(code); setOpen(false); }} style={{ display: "block", width: "100%", margin: 0, textAlign: "start", background: code === lang ? "#2a2358" : "transparent", color: "#fff", border: 0, borderRadius: 10, padding: "10px 14px", boxShadow: "none" }}>{name}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
   useEffect(() => { try { localStorage.setItem("lang", lang); } catch {} }, [lang]);
@@ -476,9 +496,7 @@ export default function App() {
         {page === "Checklists" && <Checklists history={history} current={result} />}
         {page === "Settings" && <>
           <label htmlFor="lang">Language</label>
-          <select id="lang" translate="no" value={lang} onChange={(e) => setLang(e.target.value)}>
-            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
+          <LanguagePicker lang={lang} setLang={setLang} />
         </>}
         {page === "Profile" && (user
           ? <><p>Logged in as <span translate="no">{user.email}</span></p><div className="row"><button onClick={() => changeUser(null)}>Log out</button></div></>
