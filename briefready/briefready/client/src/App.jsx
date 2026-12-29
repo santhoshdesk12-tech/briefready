@@ -597,7 +597,6 @@ export default function App() {
       </header>
       <Account user={null} onUser={(u) => { signIn(u); setPage("Review"); }} onSkip={() => setGuest(true)} />
     </main>
-    </>
   );
 
   return (
@@ -812,7 +811,7 @@ export default function App() {
         </>}
       </section>}
 
-    </main>
+      </main>
     </>
   );
 }
