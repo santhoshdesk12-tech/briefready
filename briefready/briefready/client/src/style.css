@@ -248,7 +248,7 @@ main:not(.auth) button:hover:not(:disabled){transform:translateY(-2px);box-shado
 main:not(.auth) button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #3d2a9c}
 main:not(.auth) button.ghost{background:linear-gradient(180deg,#2b2652,#1c1938);border-color:#4a4190;color:#eeeaff;box-shadow:inset 0 1px 0 #ffffff1f,0 5px 0 #0b0919,0 10px 16px #0006}
 main:not(.auth) button.quote{background:var(--u);color:var(--ud);border:0;box-shadow:0 4px 0 #0007}
-main:not(.auth) .row{row-gap:16px}
+main:not(.auth) .row{row-gap:16px} 
 main:not(.auth) .row a{padding:8px 16px;border-radius:999px;background:#1f1b40;border:1px solid #4a4190;box-shadow:0 4px 0 #0b0919;text-decoration:none}
 main:not(.auth) .req{background:linear-gradient(160deg,#211e40,#16142b);margin:12px 0;box-shadow:0 5px 0 #0b0919,0 12px 18px #0005;transition:transform .2s}
 main:not(.auth) .req:hover{transform:translateY(-3px)}
